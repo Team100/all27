@@ -1,0 +1,53 @@
+package org.team100.lib.subsystems.swerve;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.Optional;
+
+import org.junit.jupiter.api.Test;
+import org.team100.lib.subsystems.swerve.module.state.SwerveModuleDelta;
+import org.team100.lib.subsystems.swerve.module.state.SwerveModulePosition100;
+
+import org.wpilib.math.geometry.Rotation2d;
+
+public class SwerveModuleDeltaTest {
+    private static final double DELTA = 0.001;
+
+    @Test
+    void test1() {
+        // No change.
+        SwerveModulePosition100 start = new SwerveModulePosition100(
+                0, Optional.of(Rotation2d.ZERO));
+        SwerveModulePosition100 end = new SwerveModulePosition100(
+                0, Optional.of(Rotation2d.ZERO));
+        SwerveModuleDelta delta = SwerveModuleDelta.delta(start, end);
+        assertEquals(0, delta.distanceMeters(), DELTA);
+        assertEquals(0, delta.wrappedAngle().get().getRadians(), DELTA);
+    }
+
+    @Test
+    void test2() {
+        // Pure driving, no rotation.
+        SwerveModulePosition100 start = new SwerveModulePosition100(
+                0, Optional.of(Rotation2d.ZERO));
+        SwerveModulePosition100 end = new SwerveModulePosition100(
+                1, Optional.of(Rotation2d.ZERO));
+        SwerveModuleDelta delta = SwerveModuleDelta.delta(start, end);
+        assertEquals(1, delta.distanceMeters(), DELTA);
+        assertEquals(0, delta.wrappedAngle().get().getRadians(), DELTA);
+    }
+
+    @Test
+    void test3() {
+        // Driving and rotation.
+        // Ignores the initial zero rotation, and acts as if
+        // the path is at 90 degrees the whole time.
+        SwerveModulePosition100 start = new SwerveModulePosition100(
+                0, Optional.of(Rotation2d.ZERO));
+        SwerveModulePosition100 end = new SwerveModulePosition100(
+                1, Optional.of(Rotation2d.CCW_PI_2));
+        SwerveModuleDelta delta = SwerveModuleDelta.delta(start, end);
+        assertEquals(1, delta.distanceMeters(), DELTA);
+        assertEquals(1.571, delta.wrappedAngle().get().getRadians(), DELTA);
+    }
+}

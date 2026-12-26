@@ -1,0 +1,44 @@
+{
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "python.testing.unittestArgs": [
+        "-v",
+        "-s",
+        "./tests",
+        "-p",
+        "*_test.py"
+    ],
+    "python.testing.pytestEnabled": false,
+    "python.testing.unittestEnabled": true,
+    "editor.minimap.enabled": false,
+    "python.analysis.typeCheckingMode": "strict",
+    "mypy-type-checker.reportingScope": "workspace",
+    "markdown.validate.enabled": true,
+    "tidyMarkdown.disableFormatter": true,
+    "files.exclude": {
+        "**/__pycache__": true,
+        "**/.gradle": true,
+        "**/.mypy_cache": true,
+        "**/*.pyc": true
+    },
+    "python.analysis.autoImportCompletions": true,
+    "python.analysis.diagnosticMode": "workspace",
+    "editor.stickyScroll.scrollWithEditor": false,
+    "workbench.colorTheme": "Solarized Light",
+    "workbench.tree.enableStickyScroll": false,
+    "editor.stickyScroll.enabled": false,
+    "editor.cursorWidth": 2,
+    "editor.multiCursorLimit": 1,
+    "workbench.editor.revealIfOpen": true,
+    "python.analysis.diagnosticSeverityOverrides": {
+        "reportArgumentType": "none",
+        "reportOptionalMemberAccess": "none"
+    },
+    "python-envs.defaultEnvManager": "ms-python.python:system",
+    "terminal.integrated.enablePersistentSessions": false,
+    "ruff.exclude": [
+        "**/typings/**"
+    ],
+    "python.analysis.ignore": [
+        "**/typings/**"
+    ],
+}
