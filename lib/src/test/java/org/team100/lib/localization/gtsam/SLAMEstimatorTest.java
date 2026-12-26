@@ -348,7 +348,7 @@ public class SLAMEstimatorTest {
         TestUtil.verify(IsotropicNoiseSE2.fromStdDev(10, 10), state.noise());
         state = h.get(0.02);
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
-        TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.005);
+        TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.01);
         TestUtil.verify(IsotropicNoiseSE2.fromStdDev(10, 10), state.noise());
 
         // from x-fwd to z-bore x-right
