@@ -1,0 +1,49 @@
+package org.team100.lib.targeting;
+
+import java.util.Optional;
+import java.util.function.DoubleFunction;
+
+import org.team100.lib.geometry.r2.StateR2;
+import org.team100.lib.state.StateSE2;
+import org.team100.lib.util.NamedChooser;
+
+/**
+ * Provides a solver based on the dashboard widget.
+ */
+public class ProxySolver implements Solver {
+    private final NamedChooser<Solver> m_chooser;
+
+    public ProxySolver(DoubleFunction<Optional<FiringParameters>> rangeToParams) {
+        m_chooser = new NamedChooser<>("Target Solver");
+        addTOFRecursion(rangeToParams);
+        addLaser(rangeToParams);
+    }
+
+    /** Keeps tests from conflicting. */
+    public void close() {
+        m_chooser.close();
+    }
+
+    /**
+     * Real 3d trajectory.
+     * 
+     * Iterates on predicted TOF using inverse map.
+     */
+    private void addTOFRecursion(DoubleFunction<Optional<FiringParameters>> rangeToParams) {
+        m_chooser.add("TOFR", new TimeOfFlightRecursion(rangeToParams, 0.01));
+    }
+
+    /**
+     * Two-dimensional solution.
+     * 
+     * For testing, using the flashlight.
+     */
+    private void addLaser(DoubleFunction<Optional<FiringParameters>> rangeToParams) {
+        m_chooser.addDefault("Laser", new LaserSolver(rangeToParams));
+    }
+
+    @Override
+    public Optional<Solution> solve(StateSE2 state, StateR2 target) {
+        return m_chooser.getSelected().solve(state, target);
+    }
+}

@@ -1,0 +1,138 @@
+package org.team100.lib.targeting.simulation;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.DoubleFunction;
+import java.util.function.Supplier;
+
+import org.team100.frc2025.field.FieldConstants2025;
+import org.team100.lib.camera.Camera;
+import org.team100.lib.camera.Offset;
+import org.team100.lib.coherence.Cache;
+import org.team100.lib.coherence.Takt;
+import org.team100.lib.experiments.Experiment;
+import org.team100.lib.experiments.Experiments;
+import org.team100.lib.localization.map.FieldSymmetry;
+import org.team100.lib.state.StateSE2;
+import org.team100.lib.targeting.network.Target;
+import org.wpilib.framework.RobotBase;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.networktables.PubSubOption;
+import org.wpilib.networktables.StructArrayPublisher;
+
+/**
+ * Write simulated targets to Network Tables, so the Targets receiver can pick
+ * them up.
+ * 
+ * This uses a separate client NT instance, so there will be weird delays due to
+ * NT rate-limiting -- these are realistic and so should be handled correctly.
+ * 
+ * Self-updates through Cache.
+ */
+public class SimulatedTargetWriter {
+    private static final boolean DEBUG = false;
+
+    // camera frame is from 85 ms ago
+    private static final double DELAY = 0.085;
+    // target is 0.2 meters.
+    private static final double SIZE = 0.2;
+
+    private final Map<Camera, StructArrayPublisher<Target>> m_publishers;
+    private final List<Camera> m_cameras;
+    /** State estimate for the given timestamp in seconds */
+    private final DoubleFunction<StateSE2> m_history;
+
+    /** Array of targets. */
+    private final Supplier<Translation2d[]> m_objects;
+    /** Client instance, not the default. */
+    private final NetworkTableInstance m_inst;
+
+    public SimulatedTargetWriter(
+            List<Camera> cameras,
+            DoubleFunction<StateSE2> history,
+            Supplier<Translation2d[]> objects) {
+        m_cameras = cameras;
+        m_history = history;
+        m_objects = objects;
+        m_publishers = new HashMap<>();
+        // Use a separate instance so that the timestamps are written correctly.
+        m_inst = NetworkTableInstance.create();
+        m_inst.setServer("localhost");
+        m_inst.startClient("SimulatedTargetWriter");
+        for (Camera camera : m_cameras) {
+            // name is "objectVision/IDENTITY/targets"
+            String name = "objectVision/" + camera.getSerial() + "/targets";
+            m_publishers.put(
+                    camera,
+                    m_inst.getStructArrayTopic(
+                            name, Target.struct).publish(
+                                    PubSubOption.KEEP_DUPLICATES,
+                                    PubSubOption.periodic(0.01),
+                                    PubSubOption.SEND_ALL));
+        }
+        // update repeatedly
+        Cache.ofSideEffect(this::run);
+    }
+
+    public static SimulatedTargetWriter get(
+            FieldSymmetry symmetry,
+            DoubleFunction<StateSE2> history) {
+        // For simulation, use the "lollipop" staged locations, adjusted to match the
+        // current alliance. The real targeter doesn't use alliance at all.
+        Supplier<Translation2d[]> targets = () -> symmetry.image(new Translation2d[] {
+                FieldConstants2025.CoralMark.LEFT.value,
+                FieldConstants2025.CoralMark.CENTER.value,
+                FieldConstants2025.CoralMark.RIGHT.value });
+        return new SimulatedTargetWriter(
+                List.of(Camera.SIM0, Camera.SIM1, Camera.SIM2, Camera.SIM3),
+                history, targets);
+    }
+
+    public void run() {
+        if (RobotBase.isReal() && !Experiments.INSTANCE.enabled(Experiment.SimulateCameras)) {
+            // Real robot, but without simulated cameras.
+            return;
+        }
+        if (DEBUG)
+            System.out.println("simulated target write update");
+
+        for (Map.Entry<Camera, StructArrayPublisher<Target>> entry : m_publishers.entrySet()) {
+            Camera camera = entry.getKey();
+            StructArrayPublisher<Target> publisher = entry.getValue();
+
+            // Each camera gets a slightly different timestamp.
+            double timestampS = Takt.get() - DELAY;
+
+            // Global camera pose for that timestamp
+            Pose2d cameraPose = m_history.apply(timestampS).pose();
+
+            List<Target> targets = getTargets(timestampS, camera, cameraPose);
+
+            publisher.set(targets.toArray(Target[]::new));
+        }
+        m_inst.flushLocal();
+        m_inst.flush();
+    }
+
+    private List<Target> getTargets(
+            double timestampS,
+            Camera camera,
+            Pose2d cameraPose) {
+        long timeUs = (long) (timestampS * 1000000.0);
+        List<Target> targets = SimulatedObjectDetector.getTargets(
+                timeUs,
+                cameraPose,
+                Offset.get(camera).offset(),
+                m_objects.get(),
+                SIZE);
+        return targets;
+    }
+
+    public void close() {
+        m_publishers.values().forEach(p -> p.close());
+        m_inst.close();
+    }
+}

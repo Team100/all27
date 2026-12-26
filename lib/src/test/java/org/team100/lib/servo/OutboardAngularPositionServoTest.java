@@ -1,0 +1,502 @@
+package org.team100.lib.servo;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+import org.team100.lib.config.Friction;
+import org.team100.lib.dynamics.r.RDynamicsAnalytic;
+import org.team100.lib.logging.LoggerFactory;
+import org.team100.lib.logging.TestLoggerFactory;
+import org.team100.lib.logging.primitive.TestPrimitiveLogger;
+import org.team100.lib.mechanism.RotaryMechanism;
+import org.team100.lib.motor.MockMotor;
+import org.team100.lib.motor.sim.SimulatedMotor;
+import org.team100.lib.profile.r1.ProfileR1;
+import org.team100.lib.profile.r1.TrapezoidProfileR1;
+import org.team100.lib.reference.r1.MockProfileReferenceR1;
+import org.team100.lib.reference.r1.ProfileReferenceR1;
+import org.team100.lib.reference.r1.ReferenceR1;
+import org.team100.lib.sensor.position.absolute.CombinedRotaryPositionSensor;
+import org.team100.lib.sensor.position.absolute.MockRotaryPositionSensor;
+import org.team100.lib.sensor.position.absolute.ProxyRotaryPositionSensor;
+import org.team100.lib.sensor.position.absolute.sim.SimulatedRotaryPositionSensor;
+import org.team100.lib.sensor.position.incremental.IncrementalEncoder;
+import org.team100.lib.sensor.position.incremental.MockIncrementalEncoder;
+import org.team100.lib.testing.Timeless;
+
+public class OutboardAngularPositionServoTest implements Timeless {
+    private static final boolean DEBUG = false;
+    private static final double DELTA = 0.001;
+
+    private static final LoggerFactory log = new TestLoggerFactory(new TestPrimitiveLogger());
+
+    /** At goal should be false after initialization */
+    @Test
+    void testAtGoal() {
+        Friction friction = new Friction(0.100, 0.100, 0.0, 0.1);
+        MockMotor motor = new MockMotor(friction);
+        MockIncrementalEncoder encoder = new MockIncrementalEncoder();
+        MockRotaryPositionSensor sensor = new MockRotaryPositionSensor();
+
+        ProxyRotaryPositionSensor proxy = new ProxyRotaryPositionSensor(encoder, 1);
+        CombinedRotaryPositionSensor combinedEncoder = new CombinedRotaryPositionSensor(
+                log, sensor, proxy);
+
+        RDynamicsAnalytic dyn = new RDynamicsAnalytic(0, 0, 0, 0);
+        RotaryMechanism mech = new RotaryMechanism(
+                log, motor, combinedEncoder, 1, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY);
+
+        ProfileR1 profile = new TrapezoidProfileR1(1, 1, 0.05);
+        ProfileReferenceR1 ref = new ProfileReferenceR1(log, () -> profile, 0.01, 0.01);
+        OutboardAngularPositionServo servo = new OutboardAngularPositionServo(
+                log, mech, dyn, ref, 0.02, 0.02);
+        // false upon construction
+        assertFalse(servo.atGoal());
+        // because there is no valid setpoint
+        assertFalse(servo.atSetpoint());
+        servo.reset();
+        // false after reset
+        assertFalse(servo.atGoal());
+        // because there is no valid setpoint
+        assertFalse(servo.atSetpoint());
+        // set the position which happens to be the measurement
+        servo.setPositionDirect(0, 0);
+        // now we're at the goal
+        assertTrue(servo.atGoal());
+        // and the setpoint
+        assertTrue(servo.atSetpoint());
+        // a new command comes along and resets the servo
+        servo.reset();
+        // false again
+        assertFalse(servo.atGoal());
+        // false again
+        assertFalse(servo.atSetpoint());
+    }
+
+    /**
+     * What happens if you don't reset it?
+     */
+    @Test
+    void testNoReset() {
+        RDynamicsAnalytic dyn = new RDynamicsAnalytic(0, 0, 0, 0);
+        Friction friction = new Friction(0.100, 0.100, 0.0, 0.1);
+        MockMotor motor = new MockMotor(friction);
+        MockIncrementalEncoder encoder = new MockIncrementalEncoder();
+        MockRotaryPositionSensor sensor = new MockRotaryPositionSensor();
+
+        ProxyRotaryPositionSensor proxy = new ProxyRotaryPositionSensor(encoder, 1);
+        CombinedRotaryPositionSensor combinedEncoder = new CombinedRotaryPositionSensor(
+                log, sensor, proxy);
+
+        RotaryMechanism mech = new RotaryMechanism(
+                log, motor, combinedEncoder, 1, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY);
+
+        ProfileR1 profile = new TrapezoidProfileR1(1, 1, 0.05);
+        ProfileReferenceR1 ref = new ProfileReferenceR1(log, () -> profile, 0.01, 0.01);
+        OutboardAngularPositionServo servo = new OutboardAngularPositionServo(
+                log, mech, dyn, ref, 0.02, 0.02);
+        // set to current position
+        servo.setPositionProfiled(0);
+    }
+
+    @Test
+    void testProfiled() {
+        Friction friction = new Friction(0.100, 0.100, 0.0, 0.1);
+        final MockMotor motor = new MockMotor(friction);
+        final MockIncrementalEncoder encoder = new MockIncrementalEncoder();
+        final MockRotaryPositionSensor sensor = new MockRotaryPositionSensor();
+
+        final ProxyRotaryPositionSensor proxy = new ProxyRotaryPositionSensor(encoder, 1);
+        final CombinedRotaryPositionSensor combinedEncoder = new CombinedRotaryPositionSensor(
+                log, sensor, proxy);
+        RDynamicsAnalytic dyn = new RDynamicsAnalytic(0, 0, 0, 0);
+        final RotaryMechanism mech = new RotaryMechanism(
+                log, motor, combinedEncoder, 1, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY);
+
+        final ProfileR1 profile = new TrapezoidProfileR1(1, 1, 0.05);
+        final ProfileReferenceR1 ref = new ProfileReferenceR1(log, () -> profile, 0.01, 0.01);
+        final OutboardAngularPositionServo servo = new OutboardAngularPositionServo(
+                log, mech, dyn, ref, 0.02, 0.02);
+        servo.reset();
+        // it moves slowly
+        servo.setPositionProfiled(1);
+        stepTime();
+
+        assertEquals(2e-4, motor.position, 1e-4);
+        servo.setPositionProfiled(1);
+        stepTime();
+
+        // assertEquals(8e-4, motor.position, 1e-4);
+        servo.setPositionProfiled(1);
+        stepTime();
+
+        assertEquals(0.002, motor.position, DELTA);
+        for (int i = 0; i < 100; ++i) {
+            // run it for awhile
+            servo.setPositionProfiled(1);
+            stepTime();
+            if (DEBUG)
+                System.out.printf("i: %d position: %5.3f\n", i, motor.position);
+        }
+        assertEquals(1, motor.position, DELTA);
+    }
+
+    /** Within +/- pi, no surprises. */
+    @Test
+    void testDirect() {
+        SimulatedMotor motor = new SimulatedMotor(log, 600);
+        IncrementalEncoder encoder = motor.encoder();
+        SimulatedRotaryPositionSensor sensor = new SimulatedRotaryPositionSensor(log, encoder, 1);
+        RDynamicsAnalytic dyn = new RDynamicsAnalytic(0, 0, 0, 0);
+        RotaryMechanism mech = new RotaryMechanism(
+                log, motor, sensor, 1, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY);
+        // no profile for this test.
+        ReferenceR1 ref = new MockProfileReferenceR1();
+        OutboardAngularPositionServo servo = new OutboardAngularPositionServo(
+                log, mech, dyn, ref, 0.02, 0.02);
+
+        servo.reset();
+        stepTime();
+
+        assertEquals(0, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(0, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(0, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(0, mech.getVelocityRad_S(), DELTA);
+        assertEquals(0, servo.getWrappedPositionRad(), DELTA);
+
+        servo.setPositionDirect(1, 0);
+        stepTime();
+
+        // move 0 to 1 in 0.02 => v = 50
+        assertEquals(1, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(50, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(50, mech.getVelocityRad_S(), DELTA);
+        assertEquals(1, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(1, servo.getWrappedPositionRad(), DELTA);
+
+        servo.setPositionDirect(1, 0);
+        stepTime();
+
+        // all the way there now
+        assertEquals(1, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(0, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(0, mech.getVelocityRad_S(), DELTA);
+        assertEquals(1, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(1, servo.getWrappedPositionRad(), DELTA);
+    }
+
+    /**
+     * A multiturn mechanism might be something like a turret: it can move more than
+     * one turn, but not infinity turns, and within its range of motion, wrapped
+     * angles are equivalent (i.e. what matters is where the turret is pointing). So
+     * in this case, we should use the "short way around" within the range of
+     * motion, but the "long way around" for goals outside the limit.
+     */
+    @Test
+    void testDirectMultiturn() {
+        SimulatedMotor motor = new SimulatedMotor(log, 600);
+        IncrementalEncoder encoder = motor.encoder();
+        SimulatedRotaryPositionSensor sensor = new SimulatedRotaryPositionSensor(log, encoder, 1);
+        RDynamicsAnalytic dyn = new RDynamicsAnalytic(0, 0, 0, 0);
+        // total range is 5.5 turns
+        RotaryMechanism mech = new RotaryMechanism(
+                log, motor, sensor, 1, -11.0 * Math.PI / 4.0, 11.0 * Math.PI / 4.0);
+        // no profile for this test.
+        ReferenceR1 ref = new MockProfileReferenceR1();
+        OutboardAngularPositionServo servo = new OutboardAngularPositionServo(
+                log, mech, dyn, ref, 0.02, 0.02);
+
+        // Start at zero.
+
+        servo.reset();
+        stepTime();
+
+        assertEquals(0, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(0, mech.getUnwrappedPositionRad(), DELTA);
+        assertEquals(0, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(0, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(0, mech.getVelocityRad_S(), DELTA);
+        assertEquals(0, servo.getWrappedPositionRad(), DELTA);
+        assertNull(servo.m_nextUnwrappedSetpoint);
+
+        if (DEBUG)
+            System.out.println("Move a quarter turn in the positive direction");
+
+        servo.setPositionDirect(Math.PI / 2, 0);
+        stepTime();
+
+        // +v
+        assertEquals(Math.PI / 2, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(Math.PI / 2, mech.getUnwrappedPositionRad(), DELTA);
+        assertEquals(78.540, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(78.540, mech.getVelocityRad_S(), DELTA);
+        assertEquals(Math.PI / 2, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(Math.PI / 2, servo.getWrappedPositionRad(), DELTA);
+        assertEquals(Math.PI / 2, servo.m_nextUnwrappedSetpoint.x(), DELTA);
+
+        servo.setPositionDirect(Math.PI / 2, 0);
+        stepTime();
+
+        assertEquals(Math.PI / 2, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(Math.PI / 2, mech.getUnwrappedPositionRad(), DELTA);
+        assertEquals(0, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(0, mech.getVelocityRad_S(), DELTA);
+        assertEquals(Math.PI / 2, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(Math.PI / 2, servo.getWrappedPositionRad(), DELTA);
+        assertEquals(Math.PI / 2, servo.m_nextUnwrappedSetpoint.x(), DELTA);
+
+        if (DEBUG)
+            System.out.println("Try to go one turn away directly? That does nothing.");
+        // this also makes no sense, since setpoint is wrapped.
+        servo.setPositionDirect(5.0 * Math.PI / 2, 0);
+        stepTime();
+
+        assertEquals(Math.PI / 2, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(Math.PI / 2, mech.getUnwrappedPositionRad(), DELTA);
+        assertEquals(0, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(0, mech.getVelocityRad_S(), DELTA);
+        assertEquals(Math.PI / 2, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(Math.PI / 2, servo.getWrappedPositionRad(), DELTA);
+        assertEquals(Math.PI / 2, servo.m_nextUnwrappedSetpoint.x(), DELTA);
+
+        if (DEBUG)
+            System.out.println("move towards the limit a little at a time");
+
+        servo.setPositionDirect(Math.PI, 0);
+        stepTime();
+        stepTime();
+        assertEquals(Math.PI, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(Math.PI, mech.getUnwrappedPositionRad(), DELTA);
+        // wrapped setpoint is now negative, so we choose to cross the boundary
+        servo.setPositionDirect(-Math.PI / 2, 0);
+        stepTime();
+        stepTime();
+        // more than pi here
+        assertEquals(3 * Math.PI / 2, encoder.getUnwrappedPositionRad(), DELTA);
+        // desired wrapped control is 0 but unwrapped will be 2pi.
+        servo.setPositionDirect(0, 0);
+        stepTime();
+        stepTime();
+        assertEquals(2 * Math.PI, encoder.getUnwrappedPositionRad(), DELTA);
+        // keep going
+        servo.setPositionDirect(Math.PI / 2, 0);
+        stepTime();
+        stepTime();
+        assertEquals(5 * Math.PI / 2, encoder.getUnwrappedPositionRad(), DELTA);
+        // again so the integrator catches up
+        servo.setPositionDirect(Math.PI / 2, 0);
+        stepTime();
+        stepTime();
+
+        assertEquals(5 * Math.PI / 2, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(0, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(0, mech.getVelocityRad_S(), DELTA);
+        // wrapped and unwrapped are different by 2pi
+        assertEquals(Math.PI / 2, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(Math.PI / 2, servo.getWrappedPositionRad(), DELTA);
+        assertEquals(5 * Math.PI / 2, sensor.getUnwrappedPositionRad(), DELTA);
+    }
+
+    /**
+     * This is a mechanism that can turn infinitely, and where only direction
+     * matters, e.g. the swerve azimuth axis. We should always go the "short way
+     * around".
+     */
+    @Test
+    void testDirectContinuous() {
+        SimulatedMotor motor = new SimulatedMotor(log, 600);
+        IncrementalEncoder encoder = motor.encoder();
+        SimulatedRotaryPositionSensor sensor = new SimulatedRotaryPositionSensor(log, encoder, 1);
+        RDynamicsAnalytic dyn = new RDynamicsAnalytic(0, 0, 0, 0);
+        RotaryMechanism mech = new RotaryMechanism(
+                log, motor, sensor, 1, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY);
+        ReferenceR1 ref = new MockProfileReferenceR1();
+        OutboardAngularPositionServo servo = new OutboardAngularPositionServo(
+                log, mech, dyn, ref, 0.02, 0.02);
+
+        servo.reset();
+        stepTime();
+
+        assertEquals(0, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(0, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(0, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(0, mech.getVelocityRad_S(), DELTA);
+        assertEquals(0, servo.getWrappedPositionRad(), DELTA);
+
+        servo.setPositionDirect(1, 0);
+        stepTime();
+
+        // move 0 to 1 in 0.02 => v = 50
+        assertEquals(1, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(50, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(50, mech.getVelocityRad_S(), DELTA);
+        assertEquals(1, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(1, servo.getWrappedPositionRad(), DELTA);
+
+        servo.setPositionDirect(1, 0);
+        stepTime();
+
+        // all the way there now
+        assertEquals(1, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(0, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(0, mech.getVelocityRad_S(), DELTA);
+        assertEquals(1, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(1, servo.getWrappedPositionRad(), DELTA);
+    }
+
+    /**
+     * Let's say we have a mechanism that we want to control in an "unwrapped" way,
+     * i.e. if the measurement is, say, -3, and we want to go to, say, 3, we really
+     * want to go the "long way around". This would come up in the case of a
+     * mechanism with a physical limit somewhere -- you can't just choose a
+     * direction because it's "nearby". Or it could be a multi-turn mechanism, e.g.
+     * a turret that can travel 1.5 turns or something.
+     */
+    @Test
+    void testDirectUnwrapped() {
+        SimulatedMotor motor = new SimulatedMotor(log, 600);
+        IncrementalEncoder encoder = motor.encoder();
+        SimulatedRotaryPositionSensor sensor = new SimulatedRotaryPositionSensor(log, encoder, 1);
+        RDynamicsAnalytic dyn = new RDynamicsAnalytic(0, 0, 0, 0);
+        RotaryMechanism mech = new RotaryMechanism(
+                log, motor, sensor, 1, -3.1, 3.1);
+        // very fast profile so we can see it; this is used for the "go around"
+        // even though we're trying to use "direct" mode.
+        ProfileR1 profile = new TrapezoidProfileR1(200, 10000, 0.05);
+        ProfileReferenceR1 ref = new ProfileReferenceR1(log, () -> profile, 0.01, 0.01);
+        OutboardAngularPositionServo servo = new OutboardAngularPositionServo(
+                log, mech, dyn, ref, 0.02, 0.02);
+
+        servo.reset();
+        stepTime();
+
+        assertEquals(0, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(0, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(0, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(0, mech.getVelocityRad_S(), DELTA);
+        assertEquals(0, servo.getWrappedPositionRad(), DELTA);
+
+        // First go to -3.
+        servo.setPositionDirect(-3, 0);
+        stepTime();
+
+        // back up 3 in 0.02, so v=-150.
+        assertEquals(-3, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(-150, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(-150, mech.getVelocityRad_S(), DELTA);
+        assertEquals(-3, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(-3, servo.getWrappedPositionRad(), DELTA);
+
+        servo.setPositionDirect(-3, 0);
+        stepTime();
+
+        // all the way there now
+        assertEquals(-3, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(0, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(0, mech.getVelocityRad_S(), DELTA);
+        assertEquals(-3, sensor.getWrappedPositionRad(), DELTA);
+
+        // Now try to go to 3. We want the "long way around."
+        servo.setPositionDirect(3, 0);
+        stepTime();
+
+        assertEquals(-1, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(100, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(100, mech.getVelocityRad_S(), DELTA);
+        assertEquals(-1, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(-1, servo.getWrappedPositionRad(), DELTA);
+
+        servo.setPositionDirect(3, 0);
+        stepTime();
+
+        assertEquals(2.5, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(175, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(175, mech.getVelocityRad_S(), DELTA);
+        assertEquals(2.5, sensor.getWrappedPositionRad(), DELTA);
+
+        servo.setPositionDirect(3, 0);
+        stepTime();
+
+        assertEquals(3, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(25, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(25, mech.getVelocityRad_S(), DELTA);
+        assertEquals(3, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(3, servo.getWrappedPositionRad(), DELTA);
+
+        servo.setPositionDirect(3, 0);
+        stepTime();
+
+        assertEquals(3, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(0, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(0, mech.getVelocityRad_S(), DELTA);
+        assertEquals(3, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(3, servo.getWrappedPositionRad(), DELTA);
+    }
+
+    /**
+     * Like above but wrapped -- take the "short way."
+     */
+    @Test
+    void testDirectWrapped() {
+        SimulatedMotor motor = new SimulatedMotor(log, 600);
+        IncrementalEncoder encoder = motor.encoder();
+        SimulatedRotaryPositionSensor sensor = new SimulatedRotaryPositionSensor(log, encoder, 1);
+        RDynamicsAnalytic dyn = new RDynamicsAnalytic(0, 0, 0, 0);
+        RotaryMechanism mech = new RotaryMechanism(
+                log, motor, sensor, 1, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY);
+        ReferenceR1 ref = new MockProfileReferenceR1();
+        OutboardAngularPositionServo servo = new OutboardAngularPositionServo(
+                log, mech, dyn, ref, 0.02, 0.02);
+
+        servo.reset();
+        stepTime();
+
+        assertEquals(0, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(0, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(0, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(0, mech.getVelocityRad_S(), DELTA);
+        assertEquals(0, servo.getWrappedPositionRad(), DELTA);
+
+        // First go to -3.
+        servo.setPositionDirect(-3, 0);
+        stepTime();
+
+        // back up 3 in 0.02, so v=-150.
+        assertEquals(-3, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(-150, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(-150, mech.getVelocityRad_S(), DELTA);
+        assertEquals(-3, sensor.getWrappedPositionRad(), DELTA);
+        assertEquals(-3, servo.getWrappedPositionRad(), DELTA);
+
+        servo.setPositionDirect(-3, 0);
+        stepTime();
+
+        // all the way there now
+        assertEquals(-3, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(0, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(0, mech.getVelocityRad_S(), DELTA);
+        assertEquals(-3, sensor.getWrappedPositionRad(), DELTA);
+
+        // Now try to go to 3. We want the "short way around."
+        servo.setPositionDirect(3, 0);
+        stepTime();
+
+        // to get from -3 to 3 the short way, we go in the *negative* direction.
+        // encoder is unwrapped
+        assertEquals(-3.283, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(-14.159, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(-14.159, mech.getVelocityRad_S(), DELTA);
+
+        servo.setPositionDirect(3, 0);
+        stepTime();
+
+        assertEquals(-3.283, encoder.getUnwrappedPositionRad(), DELTA);
+        assertEquals(0, encoder.getVelocityRad_S(), DELTA);
+        assertEquals(0, mech.getVelocityRad_S(), DELTA);
+        // all the way there now
+        assertEquals(3, sensor.getWrappedPositionRad(), DELTA);
+    }
+}

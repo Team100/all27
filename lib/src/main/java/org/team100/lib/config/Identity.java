@@ -1,0 +1,71 @@
+package org.team100.lib.config;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import org.team100.lib.framework.SerialNumber;
+import org.wpilib.framework.RobotBase;
+
+/*
+ * Represents a specific RoboRIO, as a key for configurations.
+ * 
+ * The serial numbers here can be found on the label on the back: add a leading zero.
+ * 
+ * Please keep the ID strings in lexical order.
+ * 
+ * Note that the ID string may change when you reflash the RoboRIO.
+ */
+public enum Identity {
+    // from the fallback
+    SYSTEMCORE("35af8fca4c12ad8e"),
+    TEST_BOARD_4("030628b0"),
+    ROOKIE_BOT("03063c8d"),
+    TEST_BOARD_1("0306cea4"),
+    TEST_BOARD_6B("030d286b"),
+    DEMO_BOT("03126d76"),
+    TEST_BOARD_2("0313baf3"),
+    BETA_BOT("0315db43"),
+    SQUAREBOT("031e31e3"),
+    TEST_BOARD_3("0317f285"),
+
+    LAUNDRY_BOT("03238232"), // Amy changed from COMP_BOT 9/16
+    SWERVE_ONE("032363AC"),
+
+    DISABLED("disabled"), // for mechanisms which don't exist
+    BLANK(""), // e.g. test default or simulation
+    UNKNOWN(null);
+
+
+    private static final Map<String, Identity> identities = new HashMap<>();
+
+    static {
+        for (Identity i : Identity.values()) {
+            identities.put(i.m_serialNumber, i);
+        }
+    }
+
+    public static final Identity instance = get();
+
+    private final String m_serialNumber;
+
+    private Identity(String serialNumber) {
+        m_serialNumber = serialNumber;
+    }
+
+    private static Identity get() {
+        String serialNumber = "";
+        if (RobotBase.isReal()) {
+            // Calling getSerialNumber in a vscode unit test
+            // SEGVs because it does the wrong
+            // thing with JNIs, so don't do that.
+            serialNumber = SerialNumber.get();
+        } else {
+            serialNumber = "";
+        }
+        if (identities.containsKey(serialNumber)) {
+            return identities.get(serialNumber);
+        }
+        System.out.printf("*** Using Identity UNKNOWN for serial number %s\n", serialNumber);
+        return UNKNOWN;
+    }
+}

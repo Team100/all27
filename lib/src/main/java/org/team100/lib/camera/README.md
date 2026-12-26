@@ -1,0 +1,3 @@
+# Camera
+
+Configuration for cameras.
