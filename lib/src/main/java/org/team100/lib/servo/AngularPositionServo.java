@@ -153,6 +153,7 @@ public interface AngularPositionServo extends Player {
      */
     boolean atGoal();
 
+    /** This is not "hold position," this is "torque off". */
     void stop();
 
     void close();

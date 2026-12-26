@@ -20,8 +20,6 @@ __Packages__
   * Feedback controllers for one dimension and three independent dimensions.  We use the latter for 2d-with-heading poses.  Some controllers do feedforward, some do feedback, some do both.
 * [dynamics](dynamics/README.md)
   * Models mass, inertia, and forces, including centrifugal and coriolis forces, of planar mechanisms.
-* [examples](examples/README.md) 
-  * A few illustrations of using library features.
 * [experiments](experiments/README.md) 
   * Switches that control optional features using dashboard selectors.
 * [field](field/README.md)

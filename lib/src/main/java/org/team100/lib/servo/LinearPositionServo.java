@@ -66,6 +66,7 @@ public interface LinearPositionServo extends Player {
     /** Profile is done and we're on the setpoint. */
     boolean atGoal();
 
+    /** This is not "hold position," this is "torque off". */
     void stop();
 
     void close();
