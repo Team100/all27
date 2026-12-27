@@ -1,6 +1,6 @@
 package org.team100.lib.subsystems.lynxmotion_arm;
 
-import org.team100.lib.framework.Servo;
+import org.team100.lib.motor.servo.Servo;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.SubsystemBase;
 
@@ -13,8 +13,8 @@ public class AxisCalibrator extends SubsystemBase {
     private double m_position = 0.0;
     private double m_inc = 0.1;
 
-    public AxisCalibrator(int channel) {
-        m_servo = new Servo(channel);
+    public AxisCalibrator(Servo servo) {
+        m_servo = servo;
     }
 
     public double getPosition() {
