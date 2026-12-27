@@ -51,10 +51,6 @@ public class Robot extends TimedRobot100 {
     private final CameraCalibrator cameraCalibrator;
     // private Optional<Alliance> m_alliance;
 
-    // figuring out the field logging again
-    // Field2d f = new Field2d();
-    // FieldObject2d asdf = f.getObject("asdf");
-
     public Robot() {
         Startup.start();
         CTREStartup.start();
@@ -82,11 +78,11 @@ public class Robot extends TimedRobot100 {
 
         // Periodically check to see if we should run the offset calibrator.
         offsetCalibrator = new OffsetCalibrator(log);
-        addPeriodic(offsetCalibrator::execute, 1);
+        addPeriodic(offsetCalibrator::execute, 1, "offset calibrator");
 
         // Periodically check to see if we should run the camera calibrator.
         cameraCalibrator = new CameraCalibrator(log);
-        addPeriodic(cameraCalibrator::execute, 1);
+        addPeriodic(cameraCalibrator::execute, 1, "camera calibrator");
 
         // Try to get Java to load all the classes.
         Prewarmer.init(m_machinery);
