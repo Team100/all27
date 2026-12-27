@@ -27,9 +27,6 @@ import org.wpilib.math.geometry.Translation2d;
  */
 public interface FieldSymmetry {
 
-    // TODO: maybe remove this
-    Optional<Alliance> alliance();
-
     /**
      * Given x in standard ("blue") coordinates, return the image depending on
      * alliance.

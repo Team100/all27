@@ -26,6 +26,7 @@ import org.team100.lib.trajectory.se2.constraint.TimingConstraint;
 import org.team100.lib.trajectory.se2.constraint.TimingConstraintFactory;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
+import org.wpilib.driverstation.MatchState;
 import org.wpilib.math.geometry.Pose2d;
 
 /** An example of a simple sequence */
@@ -66,7 +67,7 @@ public class CenterFullSweepAuton implements AnnotatedCommand {
                                         .andThen(machinery.m_intake.intake())).withTimeout(4),
 
                                 Commands.waitUntil(() -> FieldConstants2026
-                                        .isInAllianceZone(symmetry.alliance(),
+                                        .isInAllianceZone(MatchState.getAlliance(),
                                                 machinery.m_drive.getState().translation())),
                                 parallel(
                                         machinery.m_intake.stop(),

@@ -201,7 +201,7 @@ public class Machinery implements AutoCloseable {
 
         Supplier<Optional<Translation2d>> target = () -> {
             return FieldConstants2026.TARGET(
-                    symmetry.alliance(),
+                    MatchState.getAlliance(),
                     m_drive.getState().translation());
         };
 
