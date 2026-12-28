@@ -7,7 +7,9 @@ import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
-import org.team100.lib.camera.NoisyCalibration;
+import org.team100.lib.camera.projection.BrownConrady;
+import org.team100.lib.camera.projection.Calibration;
+import org.team100.lib.camera.projection.KannalaBrandt;
 import org.team100.lib.dynamics.prr.PRREffort;
 import org.team100.lib.geometry.prr.PRRAcceleration;
 import org.team100.lib.geometry.prr.PRRConfig;
@@ -114,7 +116,7 @@ public class LoggerFactory {
         return a + "/" + b;
     }
 
-    /////////////////
+    ///////////
 
     private boolean allow(Level level) {
         Level allowed = m_level.get();
@@ -125,7 +127,7 @@ public class LoggerFactory {
         return allowed.admit(level);
     }
 
-    ////////////////
+    //////////
     //
     // logger inner classes
     //
@@ -460,8 +462,7 @@ public class LoggerFactory {
         return new NoisyTransform3dLogger(level, leaf);
     }
 
-    /** Logs each field with its own sigma. */
-    public class NoisyCalibrationLogger {
+    public class BrownConradyLogger implements CalibrationLogger<BrownConrady> {
         private final Level m_level;
         private final VariableR1Logger m_fx;
         private final VariableR1Logger m_fy;
@@ -473,7 +474,7 @@ public class LoggerFactory {
         private final VariableR1Logger m_p1;
         private final VariableR1Logger m_p2;
 
-        NoisyCalibrationLogger(Level level, String leaf) {
+        BrownConradyLogger(Level level, String leaf) {
             m_level = level;
             m_fx = variableR1Logger(level, join(leaf, "fx"));
             m_fy = variableR1Logger(level, join(leaf, "fy"));
@@ -486,10 +487,11 @@ public class LoggerFactory {
             m_p2 = variableR1Logger(level, join(leaf, "p2"));
         }
 
-        public void log(Supplier<NoisyCalibration> vals) {
+        @Override
+        public void log(Supplier<BrownConrady> vals) {
             if (!allow(m_level))
                 return;
-            NoisyCalibration val = vals.get();
+            BrownConrady val = vals.get();
             m_fx.log(val::fx);
             m_fy.log(val::fy);
             m_s.log(val::s);
@@ -502,8 +504,59 @@ public class LoggerFactory {
         }
     }
 
-    public NoisyCalibrationLogger noisyCalibrationLogger(Level level, String leaf) {
-        return new NoisyCalibrationLogger(level, leaf);
+    public BrownConradyLogger brownConradyLogger(Level level, String leaf) {
+        return new BrownConradyLogger(level, leaf);
+    }
+
+    /** Logs each field with its own sigma. */
+    public class KannalaBrandtLogger implements CalibrationLogger<KannalaBrandt> {
+        private final Level m_level;
+        private final VariableR1Logger m_fx;
+        private final VariableR1Logger m_fy;
+        private final VariableR1Logger m_s;
+        private final VariableR1Logger m_u0;
+        private final VariableR1Logger m_v0;
+        private final VariableR1Logger m_k1;
+        private final VariableR1Logger m_k2;
+        private final VariableR1Logger m_k3;
+        private final VariableR1Logger m_k4;
+
+        KannalaBrandtLogger(Level level, String leaf) {
+            m_level = level;
+            m_fx = variableR1Logger(level, join(leaf, "fx"));
+            m_fy = variableR1Logger(level, join(leaf, "fy"));
+            m_s = variableR1Logger(level, join(leaf, "s"));
+            m_u0 = variableR1Logger(level, join(leaf, "u0"));
+            m_v0 = variableR1Logger(level, join(leaf, "v0"));
+            m_k1 = variableR1Logger(level, join(leaf, "k1"));
+            m_k2 = variableR1Logger(level, join(leaf, "k2"));
+            m_k3 = variableR1Logger(level, join(leaf, "k3"));
+            m_k4 = variableR1Logger(level, join(leaf, "k4"));
+        }
+
+        @Override
+        public void log(Supplier<KannalaBrandt> vals) {
+            if (!allow(m_level))
+                return;
+            KannalaBrandt val = vals.get();
+            m_fx.log(val::fx);
+            m_fy.log(val::fy);
+            m_s.log(val::s);
+            m_u0.log(val::u0);
+            m_v0.log(val::v0);
+            m_k1.log(val::k1);
+            m_k2.log(val::k2);
+            m_k3.log(val::k3);
+            m_k4.log(val::k4);
+        }
+    }
+
+    public KannalaBrandtLogger kannalaBrandtLogger(Level level, String leaf) {
+        return new KannalaBrandtLogger(level, leaf);
+    }
+
+    public interface CalibrationLogger<T extends Calibration<T>> {
+        void log(Supplier<T> vals);
     }
 
     public class Translation3dLogger {

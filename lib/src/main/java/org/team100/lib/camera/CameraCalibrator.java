@@ -5,14 +5,14 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
+import org.team100.lib.camera.projection.Calibration;
 import org.team100.lib.localization.network.Blip;
 import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LoggerFactory;
+import org.team100.lib.logging.LoggerFactory.CalibrationLogger;
 import org.team100.lib.logging.LoggerFactory.DoubleLogger;
 import org.team100.lib.logging.LoggerFactory.IntLogger;
-import org.team100.lib.logging.LoggerFactory.NoisyCalibrationLogger;
 import org.team100.lib.network.CameraReader;
-import org.team100.lib.util.ArrayUtil;
 import org.team100.lib.util.NamedChooser;
 import org.wpilib.util.struct.StructBuffer;
 
@@ -21,14 +21,9 @@ import org.wpilib.util.struct.StructBuffer;
  * 
  * Should run in TimedRobot.addPeriodic().
  */
-public class CameraCalibrator {
+public class CameraCalibrator<T extends Calibration<T>> {
     private static final boolean DEBUG = false;
-    /**
-     * The prior should be a pretty good guess.
-     */
-    private static final NoisyCalibration DEFAULT_PRIOR = new NoisyCalibration(
-            new Calibration(1000, 1000, 0.0, 500, 500, 0, 0, 0, 0),
-            new double[] { 200, 200, 0.1, 100, 100, 0.2, 0.2, 0.2, 0.2 });
+
     /**
      * Minimum number of frames to give to the solver.
      * 
@@ -53,17 +48,17 @@ public class CameraCalibrator {
     /**
      * Best estimate so far, used as the prior for the next solve.
      */
-    private final Map<Camera, NoisyCalibration> m_estimate;
+    private final Map<Camera, T> m_estimate;
     /**
      * For each camera, log the noisy calibration.
      */
-    private final Map<Camera, NoisyCalibrationLogger> m_loggers;
+    private final Map<Camera, CalibrationLogger<T>> m_loggers;
     private final Map<Camera, IntLogger> m_log_queued;
     private final Map<Camera, IntLogger> m_log_n;
     private final Map<Camera, DoubleLogger> m_log_rmse;
     private final Map<Camera, DoubleLogger> m_log_mae;
     private final Map<Camera, DoubleLogger> m_log_p95;
-    private final GtsamCalibrationSolver m_solver;
+    private final GtsamCalibrationSolver<T> m_solver;
     private final NamedChooser<Boolean> m_enable;
     /**
      * Non-null when the calibrator is active, to avoid subscribing to many NT
@@ -71,8 +66,8 @@ public class CameraCalibrator {
      */
     private CameraReader<Blip> m_reader;
 
-    public CameraCalibrator(LoggerFactory parent) {
-        m_log = parent.type(this);
+    public CameraCalibrator(LoggerFactory parent, GtsamCalibrationSolver<T> solver) {
+        m_log = parent.type(this).name(solver.maker().name());
         m_queue = new EnumMap<>(Camera.class);
         m_time = new EnumMap<>(Camera.class);
         m_estimate = new EnumMap<>(Camera.class);
@@ -82,9 +77,9 @@ public class CameraCalibrator {
         m_log_rmse = new EnumMap<>(Camera.class);
         m_log_mae = new EnumMap<>(Camera.class);
         m_log_p95 = new EnumMap<>(Camera.class);
-        m_solver = new GtsamCalibrationSolver();
+        m_solver = solver;
         // this is the same as the experiment setup; we need the "onchange".
-        String name = "Solve Camera Calibration";
+        String name = "Calibration: " + solver.maker().name();
         m_enable = new NamedChooser<>(name);
         m_enable.addDefault(name + " OFF", false);
         m_enable.add(name + " ON", true);
@@ -215,21 +210,23 @@ public class CameraCalibrator {
 
             if (records.size() < FRAMES_PER_SOLVE)
                 continue;
-            NoisyCalibration prior = m_estimate.computeIfAbsent(camera, c -> DEFAULT_PRIOR);
-            // the prior is always too confident, so make it much less sure.
-            prior = new NoisyCalibration(prior.cal(), ArrayUtil.times(25, prior.sigma()));
+
+            // Use the previous estimate as the new prior.
+            T prior = m_estimate.computeIfAbsent(camera, c -> m_solver.maker().defaultPrior());
+            // The prior is always too confident, so make it much less sure.
+            prior = prior.scaleNoise(10);
             // There are enough frames to run the solver.
-            // this can take a long time, don't run it when the robot is doing anything
+            // This can take a long time, don't run it when the robot is doing anything
             // else.
-            GtsamCalibrationSolver.Result result = m_solver.solve(prior, records);
+            GtsamCalibrationSolver.Result<T> result = m_solver.solve(prior, records);
             perCam.getValue().clear();
             m_estimate.put(camera, result.result());
 
             // Log the results.
             // Making a new loggerfactory here is not what we usually do, but it's not
             // bad, these are just names.
-            NoisyCalibrationLogger log = m_loggers.computeIfAbsent(camera,
-                    c -> loggerFactory.noisyCalibrationLogger(Level.COMP, "calibration"));
+            CalibrationLogger<T> log = m_loggers.computeIfAbsent(camera,
+                    c -> m_solver.maker().logger(loggerFactory));
             IntLogger nLog = m_log_n.computeIfAbsent(camera,
                     c -> loggerFactory.intLogger(Level.COMP, "N"));
             DoubleLogger rmseLog = m_log_rmse.computeIfAbsent(camera,
@@ -240,6 +237,7 @@ public class CameraCalibrator {
                     c -> loggerFactory.doubleLogger(Level.COMP, "P95"));
 
             log.log(result::result);
+
             nLog.log(result::n);
             rmseLog.log(result::rmse);
             maeLog.log(result::mae);

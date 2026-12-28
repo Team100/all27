@@ -7,7 +7,12 @@ import org.team100.frc2026.robot.Binder;
 import org.team100.frc2026.robot.Machinery;
 import org.team100.frc2026.robot.Prewarmer;
 import org.team100.lib.camera.CameraCalibrator;
+import org.team100.lib.camera.GtsamCalibrationSolver;
 import org.team100.lib.camera.OffsetCalibrator;
+import org.team100.lib.camera.projection.BrownConrady;
+import org.team100.lib.camera.projection.BrownConradyMaker;
+import org.team100.lib.camera.projection.KannalaBrandt;
+import org.team100.lib.camera.projection.KannalaBrandtMaker;
 import org.team100.lib.coherence.Cache;
 import org.team100.lib.coherence.Takt;
 import org.team100.lib.config.AnnotatedCommand;
@@ -48,7 +53,8 @@ public class Robot extends TimedRobot100 {
     private final Binder m_binder;
     private final Command m_play;
     private final OffsetCalibrator offsetCalibrator;
-    private final CameraCalibrator cameraCalibrator;
+    private final CameraCalibrator<BrownConrady> m_brownConradyCalibrator;
+    private final CameraCalibrator<KannalaBrandt> m_kannalaBrandtCalibrator;
     // private Optional<Alliance> m_alliance;
 
     public Robot() {
@@ -76,13 +82,19 @@ public class Robot extends TimedRobot100 {
         // Play music
         m_play = Commands.repeatingSequence(m_machinery.play());
 
-        // Periodically check to see if we should run the offset calibrator.
         offsetCalibrator = new OffsetCalibrator(log);
+        // Periodically check to see if we should run the offset calibrator.
         addPeriodic(offsetCalibrator::execute, 1, "offset calibrator");
 
+        m_brownConradyCalibrator = new CameraCalibrator<>(
+                log, new GtsamCalibrationSolver<>(new BrownConradyMaker()));
         // Periodically check to see if we should run the camera calibrator.
-        cameraCalibrator = new CameraCalibrator(log);
-        addPeriodic(cameraCalibrator::execute, 1, "camera calibrator");
+        addPeriodic(m_brownConradyCalibrator::execute, 1, "camera calibrator 1");
+
+        m_kannalaBrandtCalibrator = new CameraCalibrator<>(
+                log, new GtsamCalibrationSolver<>(new KannalaBrandtMaker()));
+        // Periodically check to see if we should run the camera calibrator.
+        addPeriodic(m_kannalaBrandtCalibrator::execute, 1, "camera calibrator 2");
 
         // Try to get Java to load all the classes.
         Prewarmer.init(m_machinery);
@@ -122,7 +134,7 @@ public class Robot extends TimedRobot100 {
         // System.out.printf(" Left Trigger %f\n", m_binder.m_driver.LeftTriggerAxis());
     }
 
-    //////////////////////////////////////////////
+    //////////////////////////////////////
     //
     // INITIALIZERS, DO NOT CHANGE THESE
     //
@@ -165,10 +177,11 @@ public class Robot extends TimedRobot100 {
         m_autons.close();
         m_binder.close();
         offsetCalibrator.close();
-        cameraCalibrator.close();
+        m_brownConradyCalibrator.close();
+        m_kannalaBrandtCalibrator.close();
     }
 
-    //////////////////////////////////////////////
+    //////////////////////////////////////
     //
     // EXIT: CLEAN UP
     //
@@ -178,7 +191,7 @@ public class Robot extends TimedRobot100 {
         CommandScheduler.getInstance().cancelAll();
     }
 
-    ///////////////////////////////////////////////
+    ///////////////////////////////////////
     //
     // LEAVE ALL THESE EMPTY
     //

@@ -12,7 +12,8 @@ DEBUG = False
 
 
 class NoProjection(ProjectionBase):
-    """No distortion"""
+    """This projection uses the image height as the focal length,
+    centered in the frame center, with no distortion"""
 
     def __init__(self, width: int, height: int) -> None:
         print(f"[{datetime.now()}] *** Projection: NoProjection")
@@ -23,6 +24,7 @@ class NoProjection(ProjectionBase):
 
     @override
     def undistort(self, img: MatLike) -> MatLike:
+        """Do not undistort."""
         return img
 
     @override

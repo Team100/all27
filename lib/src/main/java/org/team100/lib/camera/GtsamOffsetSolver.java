@@ -16,7 +16,7 @@ import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
 
 import gtsam.Cal3DS2;
-import gtsam.GenericProjectionFactor3;
+import gtsam.GenericProjectionFactor3Cal3DS2;
 import gtsam.Key;
 import gtsam.LevenbergMarquardtOptimizer;
 import gtsam.LevenbergMarquardtParams;
@@ -26,6 +26,7 @@ import gtsam.Matrix3;
 import gtsam.NonlinearFactorGraph;
 import gtsam.NonlinearOptimizerParams.Verbosity;
 import gtsam.PinholeCamera;
+import gtsam.PinholeCameraCal3DS2;
 import gtsam.Point2;
 import gtsam.Point3;
 import gtsam.Pose3;
@@ -112,7 +113,7 @@ public class GtsamOffsetSolver {
                 Point3 landmark = new Point3(li.getX(), li.getY(), li.getZ());
                 Point2 measured = new Point2(corners[2 * cornerIndex], corners[2 * cornerIndex + 1]);
                 Pose3 bTc = new Pose3();
-                graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
+                graph.add(GenericProjectionFactor3Cal3DS2.newGenericProjectionFactor3Cal3DS2(
                         m_poseKey, landmark, measured, bTc, K, m_pixelNoise, false));
                 n++;
             }
@@ -142,7 +143,7 @@ public class GtsamOffsetSolver {
         Stats rmsStats = new Stats();
 
         Cal3DS2 cal = Vision.CALIBRATED;
-        PinholeCamera<Cal3DS2> camera = PinholeCamera.PinholeCameraCal3DS2(resultPose, cal);
+        PinholeCamera<Cal3DS2> camera = PinholeCameraCal3DS2.newPinholeCameraCal3DS2(resultPose, cal);
 
         for (Blip blip : blips) {
             float[] corners = blip.getCorners();

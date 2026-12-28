@@ -21,7 +21,7 @@ import org.wpilib.vision.apriltag.AprilTagDetector.Config;
 import org.wpilib.vision.camera.OpenCvLoader;
 
 import gtsam.Cal3DS2;
-import gtsam.GenericProjectionFactor2;
+import gtsam.GenericProjectionFactor2Cal3DS2;
 import gtsam.Key;
 import gtsam.LevenbergMarquardtOptimizer;
 import gtsam.LevenbergMarquardtParams;
@@ -32,6 +32,7 @@ import gtsam.Matrix3;
 import gtsam.NonlinearFactorGraph;
 import gtsam.NonlinearOptimizerParams.Verbosity;
 import gtsam.PinholeCamera;
+import gtsam.PinholeCameraCal3DS2;
 import gtsam.Point2;
 import gtsam.Point3;
 import gtsam.Pose3;
@@ -263,7 +264,7 @@ public class CalibrationTest {
             Point3 t0 = result_pose0.translation();
             if (DEBUG)
                 System.out.printf("translation (%8.3f, %8.3f, %8.3f)\n", t0.x(), t0.y(), t0.z());
-            PinholeCamera<Cal3DS2> camera0 = PinholeCamera.PinholeCameraCal3DS2(result_pose0, result_cal);
+            PinholeCamera<Cal3DS2> camera0 = PinholeCameraCal3DS2.newPinholeCameraCal3DS2(result_pose0, result_cal);
             for (AprilTagDetection r : detector.detect(image)) {
                 int tagId = r.getId();
                 Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, tagId);
@@ -287,7 +288,7 @@ public class CalibrationTest {
             Point3 t1 = result_pose1.translation();
             if (DEBUG)
                 System.out.printf("translation (%8.3f, %8.3f, %8.3f)\n", t1.x(), t1.y(), t1.z());
-            PinholeCamera<Cal3DS2> camera1 = PinholeCamera.PinholeCameraCal3DS2(result_pose1, result_cal);
+            PinholeCamera<Cal3DS2> camera1 = PinholeCameraCal3DS2.newPinholeCameraCal3DS2(result_pose1, result_cal);
             for (AprilTagDetection r : detector.detect(rotated_image)) {
                 int id = r.getId();
                 Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, id);
@@ -311,7 +312,7 @@ public class CalibrationTest {
             Point3 t2 = result_pose2.translation();
             if (DEBUG)
                 System.out.printf("translation (%8.3f, %8.3f, %8.3f)\n", t2.x(), t2.y(), t2.z());
-            PinholeCamera<Cal3DS2> camera2 = PinholeCamera.PinholeCameraCal3DS2(result_pose2, result_cal);
+            PinholeCamera<Cal3DS2> camera2 = PinholeCameraCal3DS2.newPinholeCameraCal3DS2(result_pose2, result_cal);
             for (AprilTagDetection r : detector.detect(rotated_image2)) {
                 int id = r.getId();
                 Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, id);
@@ -416,7 +417,7 @@ public class CalibrationTest {
         if (DEBUG)
             System.out.printf("ID: %5d LANDMARK: %6.3f %6.3f %6.3f MEASURED %6.3f %6.3f\n",
                     id, landmark.x(), landmark.y(), landmark.z(), measured.x(), measured.y());
-        graph.add(GenericProjectionFactor2.GenericProjectionFactor2Cal3DS2(
+        graph.add(GenericProjectionFactor2Cal3DS2.newGenericProjectionFactor2Cal3DS2(
                 pose_key,
                 calib_key,
                 landmark,
@@ -441,8 +442,8 @@ public class CalibrationTest {
         shared_ptr<Isotropic> sfm_noise = Isotropic.Sigma(2, 1.0);
         Key calib_key = Key.K(0);
 
-        shared_ptr<GenericProjectionFactor2<Cal3DS2>> sfmFactor = GenericProjectionFactor2
-                .GenericProjectionFactor2Cal3DS2(
+        shared_ptr<GenericProjectionFactor2Cal3DS2> sfmFactor = GenericProjectionFactor2Cal3DS2
+                .newGenericProjectionFactor2Cal3DS2(
                         pose_key, calib_key, landmark, measured_pt, sfm_noise, false);
 
         // should print
