@@ -17,7 +17,6 @@ import gtsam.Values;
 import gtsam.Vector;
 import gtsam.Vector4;
 import gtsam.shared_ptr;
-import gtsam.noiseModel.Isotropic;
 
 public class BrownConradyMaker implements CalibrationMaker<BrownConrady> {
     /**
@@ -33,7 +32,6 @@ public class BrownConradyMaker implements CalibrationMaker<BrownConrady> {
             VariableR1.fromStdDev(0, 0.2),
             VariableR1.fromStdDev(0, 0.2),
             VariableR1.fromStdDev(0, 0.2));
-    private static final shared_ptr<Isotropic> PX_NOISE = Isotropic.Sigma(2, 2.0);
 
     @Override
     public String name() {
@@ -86,7 +84,21 @@ public class BrownConradyMaker implements CalibrationMaker<BrownConrady> {
     }
 
     @Override
-    public CalibrationLogger<BrownConrady> logger(LoggerFactory loggerFactory) {
-        return loggerFactory.brownConradyLogger(Level.COMP, "calibration");
+    public CalibrationLogger<BrownConrady> logger(LoggerFactory loggerFactory, String name) {
+        return loggerFactory.brownConradyLogger(Level.COMP, name);
+    }
+
+    @Override
+    public BrownConrady fuse(BrownConrady a, BrownConrady b) {
+        return new BrownConrady(
+                m_kFusor.fuse(a.fx(), b.fx()),
+                m_kFusor.fuse(a.fy(), b.fy()),
+                m_kFusor.fuse(a.s(), b.s()),
+                m_kFusor.fuse(a.u0(), b.u0()),
+                m_kFusor.fuse(a.v0(), b.v0()),
+                m_dFusor.fuse(a.k1(), b.k1()),
+                m_dFusor.fuse(a.k2(), b.k2()),
+                m_dFusor.fuse(a.p1(), b.p1()),
+                m_dFusor.fuse(a.p2(), b.p2()));
     }
 }

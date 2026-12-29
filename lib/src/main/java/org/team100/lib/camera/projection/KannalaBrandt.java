@@ -29,7 +29,6 @@ public record KannalaBrandt(
                 key, calPrior, calN);
         graph.add(f);
         values.insert(key, calPrior);
-
     }
 
     public KannalaBrandt scaleNoise(double a) {
