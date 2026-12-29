@@ -8,6 +8,7 @@ from app.projection.brown_conrady import BrownConrady, BrownConradyFactory
 
 
 class BrownConradyTest(unittest.TestCase):
+
     def test_undistort(self) -> None:
         mtx = np.array(
             [
@@ -23,7 +24,7 @@ class BrownConradyTest(unittest.TestCase):
         camera = FakeCamera(load("images/big_sharp.png", None, 0), proj_factory)
         print(f"distorted img shape {camera.image().shape}")
         proj = proj_factory.get(0, 1408, 1088)
-        img = proj.undistort(camera.image()) 
+        img = proj.undistort(camera.image())
         print(f"undistorted img shape {img.shape}")
 
         print(img.shape)  # type: ignore

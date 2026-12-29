@@ -1,6 +1,6 @@
 package org.team100.lib.subsystems.five_bar;
 
-import org.team100.lib.framework.Servo;
+import org.team100.lib.motor.servo.Servo;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.SubsystemBase;
 
@@ -21,8 +21,8 @@ public class Pen extends SubsystemBase {
 
     private final Servo m_servo;
 
-    public Pen() {
-        m_servo = new Servo(1);
+    public Pen(Servo servo) {
+        m_servo = servo;
     }
 
     private void set(double x) {

@@ -23,13 +23,14 @@ import org.wpilib.vision.apriltag.AprilTagDetector.Config;
 import org.wpilib.vision.camera.OpenCvLoader;
 
 import gtsam.Cal3DS2;
-import gtsam.GenericProjectionFactor3;
+import gtsam.GenericProjectionFactor3Cal3DS2;
 import gtsam.Key;
 import gtsam.LevenbergMarquardtOptimizer;
 import gtsam.LevenbergMarquardtParams;
 import gtsam.Marginals;
 import gtsam.NonlinearFactorGraph;
 import gtsam.PinholeCamera;
+import gtsam.PinholeCameraCal3DS2;
 import gtsam.Point2;
 import gtsam.Point3;
 import gtsam.Pose3;
@@ -186,7 +187,7 @@ public class OffsetTest {
             TestUtil.verify(new Pose3d(-1.049, 0.162, 0.190, new Rotation3d(-1.571, 0, -1.571)), rp0, 0.02);
 
             // Compute and print the reprojection errors.
-            PinholeCamera<Cal3DS2> camera0 = PinholeCamera.PinholeCameraCal3DS2(result_pose0, K.get());
+            PinholeCamera<Cal3DS2> camera0 = PinholeCameraCal3DS2.newPinholeCameraCal3DS2(result_pose0, K.get());
             for (int i = 0; i < 4; ++i) {
                 Translation3d li = landmarks[i];
                 Point3 landmark = new Point3(li.getX(), li.getY(), li.getZ());
@@ -232,13 +233,13 @@ public class OffsetTest {
         Point2 m1 = new Point2(corners[2], corners[3]);
         Point2 m2 = new Point2(corners[4], corners[5]);
         Point2 m3 = new Point2(corners[6], corners[7]);
-        graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
+        graph.add(GenericProjectionFactor3Cal3DS2.newGenericProjectionFactor3Cal3DS2(
                 wTb, p0, m0, bTc, K, px_noise, false));
-        graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
+        graph.add(GenericProjectionFactor3Cal3DS2.newGenericProjectionFactor3Cal3DS2(
                 wTb, p1, m1, bTc, K, px_noise, false));
-        graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
+        graph.add(GenericProjectionFactor3Cal3DS2.newGenericProjectionFactor3Cal3DS2(
                 wTb, p2, m2, bTc, K, px_noise, false));
-        graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
+        graph.add(GenericProjectionFactor3Cal3DS2.newGenericProjectionFactor3Cal3DS2(
                 wTb, p3, m3, bTc, K, px_noise, false));
     }
 

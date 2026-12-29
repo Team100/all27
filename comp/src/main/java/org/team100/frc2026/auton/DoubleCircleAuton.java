@@ -30,6 +30,7 @@ import org.team100.lib.trajectory.se2.constraint.SwerveDriveDynamicsConstraint;
 import org.team100.lib.trajectory.se2.constraint.TimingConstraint;
 import org.team100.lib.trajectory.se2.constraint.YawRateConstraint;
 import org.wpilib.command2.Command;
+import org.wpilib.driverstation.MatchState;
 import org.wpilib.math.geometry.Pose2d;
 
 /** Full speed sweep, shoot-on-the-move, repeat */
@@ -71,7 +72,6 @@ public class DoubleCircleAuton implements AnnotatedCommand {
         TrajectorySE2Factory trajectoryFactory = new TrajectorySE2Factory(new_constraints);
         PathSE2Factory pathFactory = new PathSE2Factory();
         planner = new TrajectorySE2Planner(pathFactory, trajectoryFactory);
-        // TODO: clean this
         DriveWithTrajectoryFunctionWithOverride navigate = new DriveWithTrajectoryFunctionWithOverride(
                 log,
                 machinery.m_drive,
@@ -79,7 +79,7 @@ public class DoubleCircleAuton implements AnnotatedCommand {
                 machinery.m_trajectoryViz,
                 this::t1, m_solver,
                 this::inAllianceZone,
-                symmetry::alliance);
+                MatchState::getAlliance);
         Command extendWhenInNeutralZone = toggle(
                 this::inNeutralZone,
                 machinery.m_intakeExtend.goToExtendedPositionEndlessly(),
@@ -167,7 +167,7 @@ public class DoubleCircleAuton implements AnnotatedCommand {
     }
 
     private boolean inAllianceZone() {
-        return FieldConstants2026.isInAllianceZone(symmetry.alliance(),
+        return FieldConstants2026.isInAllianceZone(MatchState.getAlliance(),
                 machinery.m_drive.getState().translation());
     }
 

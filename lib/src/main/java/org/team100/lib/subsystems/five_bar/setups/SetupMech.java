@@ -6,6 +6,7 @@ import static org.team100.lib.util.TriggerUtil.whileTrue;
 import org.team100.lib.kinematics.five_bar.Scenario;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.TotalCurrentLog;
+import org.team100.lib.motor.servo.ServoFactory;
 import org.team100.lib.subsystems.five_bar.FiveBarMech;
 import org.team100.lib.subsystems.five_bar.Pen;
 import org.team100.lib.visualization.FiveBarVisualization;
@@ -22,7 +23,8 @@ public class SetupMech implements Runnable {
         Gamepad controller = new Gamepad(0);
 
         m_fiveBar = new FiveBarMech(log, currentLog, scenario);
-        m_pen = new Pen();
+
+        m_pen = new Pen(ServoFactory.get(0));
         m_viz = new FiveBarVisualization(scenario, m_fiveBar::getJointPositions);
         m_fiveBar.setDefaultCommand(m_fiveBar.position(
                 () -> CONTROL_SCALE * controller.getLeftX(), // axis 0, "a" and "d" in the sim

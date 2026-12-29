@@ -11,13 +11,13 @@ import org.team100.lib.kinematics.lynx_arm.LynxArmKinematics;
 import org.team100.lib.kinematics.rr.RRFeasibility;
 import org.team100.lib.kinematics.rr.RRKinematics;
 import org.team100.lib.motor.servo.CalibratedServo;
+import org.team100.lib.motor.servo.ServoFactory;
 import org.team100.lib.subsystems.lynxmotion_arm.commands.MoveCommandTwoDof;
 import org.team100.lib.util.AffineFunction;
 import org.team100.lib.util.Clamp;
 import org.team100.lib.util.StrUtil;
-
-import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.command2.SubsystemBase;
+import org.wpilib.math.geometry.Translation2d;
 
 /**
  * Uses only two degrees of freedom of the Lynxmotion arm.
@@ -41,34 +41,34 @@ public class LynxArmTwoDof extends SubsystemBase implements AutoCloseable {
 
     public LynxArmTwoDof() {
         // yaw; joint zero is is in the middle of the servo range; unconstrained.
-        m_swing = new CalibratedServo(0,
+        m_swing = new CalibratedServo(ServoFactory.get(0),
                 new Clamp(-Math.PI, Math.PI),
                 new AffineFunction(-3.216, 1.534));
 
         // these are placeholders
 
         // pitch; joint zero and servo zero are aligned; unconstrained.
-        m_boom = new CalibratedServo(1,
+        m_boom = new CalibratedServo(ServoFactory.get(1),
                 new Clamp(-Math.PI, Math.PI),
                 new AffineFunction(-Math.PI, 0));
 
         // pitch; joint zero is servo max; constrained in the positive direction.
-        m_stick = new CalibratedServo(2,
+        m_stick = new CalibratedServo(ServoFactory.get(2),
                 new Clamp(0, Math.PI),
                 new AffineFunction(-Math.PI, Math.PI));
 
         // pitch; joint zero is in the middle of the servo range; unconstrained
-        m_wrist = new CalibratedServo(3,
+        m_wrist = new CalibratedServo(ServoFactory.get(3),
                 new Clamp(-Math.PI, Math.PI),
                 new AffineFunction(-Math.PI, Math.PI / 2));
 
         // roll; joint zero is in the middle of the servo range; unconstrained.
-        m_twist = new CalibratedServo(4,
+        m_twist = new CalibratedServo(ServoFactory.get(4),
                 new Clamp(-Math.PI, Math.PI),
                 new AffineFunction(-Math.PI, Math.PI / 2));
 
         // the grip axis measures the width of the jaws.
-        m_grip = new CalibratedServo(5,
+        m_grip = new CalibratedServo(ServoFactory.get(5),
                 new Clamp(0, 0.02),
                 new AffineFunction(-0.02, 0.02));
 

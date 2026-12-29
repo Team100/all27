@@ -235,7 +235,7 @@ public class BlipSimulator {
      * camera x (towards the right in the camera frame) to the tag x (towards the
      * camera in the camera frame).
      *
-     * @param camera derived from ground-truth pose estimator, this is the
+     * @param m_camera derived from ground-truth pose estimator, this is the
      *               true pose of the camera, with +z bore.
      * @param tag
      */

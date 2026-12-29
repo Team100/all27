@@ -2,8 +2,6 @@ package org.team100.lib.motor.servo;
 
 import org.team100.lib.util.AffineFunction;
 import org.team100.lib.util.Clamp;
-
-import org.team100.lib.framework.Servo;
 import org.wpilib.math.util.MathUtil;
 
 /**
@@ -41,8 +39,11 @@ public class CalibratedServo implements AutoCloseable {
      */
     private double m_setpoint;
 
-    public CalibratedServo(int channel, Clamp clamp, AffineFunction transfer) {
-        m_servo = new Servo(channel);
+    public CalibratedServo(
+            Servo servo,
+            Clamp clamp,
+            AffineFunction transfer) {
+        m_servo = servo;
         m_clamp = clamp;
         m_transfer = transfer;
     }

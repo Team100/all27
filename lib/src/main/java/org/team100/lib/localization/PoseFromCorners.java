@@ -46,8 +46,8 @@ public class PoseFromCorners {
      *  normal is "out of the page" along the tag-frame +x axis.
      */
     Transform3d pose(int id, double[] corners) {
-        if (ArrayUtil.anyabsgt(corners, 3))
-            throw new IllegalArgumentException("corners must be normalized");
+        // if (ArrayUtil.anyabsgt(corners, 3))
+        //     throw new IllegalArgumentException("corners must be normalized");
         double[] homography = getOpenCvHomographyArray(corners);
 
         AprilTagPoseEstimator.Config conf = new AprilTagPoseEstimator.Config(

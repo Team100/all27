@@ -6,6 +6,7 @@ import org.team100.lib.geometry.lynx_arm.LynxArmConfig;
 import org.team100.lib.geometry.lynx_arm.LynxArmPose;
 import org.team100.lib.kinematics.lynx_arm.LynxArmKinematics;
 import org.team100.lib.motor.servo.CalibratedServo;
+import org.team100.lib.motor.servo.ServoFactory;
 import org.team100.lib.subsystems.lynxmotion_arm.commands.MoveCommand;
 import org.team100.lib.subsystems.lynxmotion_arm.commands.MoveGrip;
 import org.team100.lib.subsystems.lynxmotion_arm.commands.MoveManually;
@@ -16,14 +17,12 @@ import org.team100.lib.subsystems.lynxmotion_arm.commands.ToggleHeight;
 import org.team100.lib.util.AffineFunction;
 import org.team100.lib.util.Clamp;
 import org.team100.lib.util.StrUtil;
-
+import org.wpilib.command2.Command;
+import org.wpilib.command2.SubsystemBase;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.geometry.Translation3d;
-import org.wpilib.command2.Command;
-import org.wpilib.command2.SubsystemBase;
-
 
 /**
  * Lynxmotion AL5D trainer board.
@@ -78,32 +77,32 @@ public class LynxArm extends SubsystemBase implements AutoCloseable {
         // x ahead, y left, z up.
 
         // yaw; joint zero is is in the middle of the servo range; unconstrained.
-        m_swing = new CalibratedServo(0,
+        m_swing = new CalibratedServo(ServoFactory.get(0),
                 new Clamp(-Math.PI / 2, Math.PI / 2),
                 new AffineFunction(-3.216, 1.534));
 
         // pitch; joint zero and servo zero are aligned; unconstrained.
-        m_boom = new CalibratedServo(1,
+        m_boom = new CalibratedServo(ServoFactory.get(1),
                 new Clamp(-Math.PI, 0),
                 new AffineFunction(-3.437, 0.138));
 
         // pitch; joint zero is servo max; constrained in the positive direction.
-        m_stick = new CalibratedServo(2,
+        m_stick = new CalibratedServo(ServoFactory.get(2),
                 new Clamp(0, Math.PI),
                 new AffineFunction(3.205, -0.125));
 
         // pitch; joint zero is in the middle of the servo range; unconstrained
-        m_wrist = new CalibratedServo(3,
+        m_wrist = new CalibratedServo(ServoFactory.get(3),
                 new Clamp(-Math.PI / 2, Math.PI / 2),
                 new AffineFunction(-3.203, 1.568));
 
         // roll: note the limited range.
-        m_twist = new CalibratedServo(4,
+        m_twist = new CalibratedServo(ServoFactory.get(4),
                 new Clamp(-1.257, 1.187),
                 new AffineFunction(-3.081, 1.54));
 
         // the grip axis measures the width of the jaws.
-        m_grip = new CalibratedServo(5,
+        m_grip = new CalibratedServo(ServoFactory.get(5),
                 new Clamp(0, 0.033),
                 new AffineFunction(-0.041, 0.036));
 
@@ -127,8 +126,6 @@ public class LynxArm extends SubsystemBase implements AutoCloseable {
         if (DEBUG)
             System.out.println("-> initializing done");
     }
-
-
 
     /**
      * Sets the end-effector pose.
@@ -211,7 +208,7 @@ public class LynxArm extends SubsystemBase implements AutoCloseable {
 
     public void changeMode() {
         Pose3d currentPose = this.getPosition().p6();
-        
+
         double x = currentPose.getX();
         double y = currentPose.getY();
         double r = Math.hypot(x, y);
@@ -222,7 +219,7 @@ public class LynxArm extends SubsystemBase implements AutoCloseable {
             distanceMode = false;
     }
 
-    public boolean getDistanceMode(){
+    public boolean getDistanceMode() {
         return distanceMode;
     }
 
@@ -291,7 +288,7 @@ public class LynxArm extends SubsystemBase implements AutoCloseable {
         m_grip.close();
     }
 
-    /////////////////////////////////////////////
+    //////////////////////////////////////////
 
     public LynxArmConfig getInverse(Pose3d p) {
         if (DEBUG)

@@ -8,6 +8,7 @@ import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
 import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.linalg.Vector;
 import org.wpilib.math.numbers.N3;
 
 public class OpenCVUtil {
@@ -37,6 +38,16 @@ public class OpenCVUtil {
         Mat rvec = new Mat(3, 1, CvType.CV_64F);
         Calib3d.Rodrigues(rmat, rvec);
         return rvec;
+    }
+
+    /**
+     * Another way to compute the rotation vector
+     */
+    public static Mat getRVec(Transform3d extrinsic) {
+        Vector<N3> r = extrinsic.getRotation().toVector();
+        Mat rVec = Mat.zeros(3, 1, CvType.CV_64F);
+        rVec.put(0, 0, r.get(0), r.get(1), r.get(2));
+        return rVec;
     }
 
     /**

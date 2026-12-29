@@ -27,6 +27,7 @@ from app.network.real_network import RealNetwork
 from app.projection.brown_conrady import BrownConradyFactory
 from app.projection.mrcal import MrcalFactory
 from app.projection.projection_protocol import ProjectionFactory
+from app.projection.raw_projection import RawProjectionFactory
 
 
 class LooperFactory:
@@ -44,6 +45,7 @@ class LooperFactory:
         projection_factory: ProjectionFactory
         match identity:
             case Identity.BALL_DETECT:
+                # projection_factory = RawProjectionFactory()
                 projection_factory = BrownConradyFactory(
                     np.array(
                         [
@@ -72,6 +74,7 @@ class LooperFactory:
                 ]
 
             case Identity.CAMERA_2A:
+                # projection_factory = RawProjectionFactory()
                 projection_factory = BrownConradyFactory(
                     np.array(
                         [
@@ -98,6 +101,7 @@ class LooperFactory:
                 ]
 
             case Identity.CAMERA_FRONT:
+                # projection_factory = RawProjectionFactory()
                 projection_factory = BrownConradyFactory(
                     np.array(
                         [
@@ -131,6 +135,7 @@ class LooperFactory:
                 ]
 
             case Identity.CAMERA_BACK:
+                # projection_factory = RawProjectionFactory()
                 projection_factory = BrownConradyFactory(
                     np.array(
                         [
@@ -159,6 +164,7 @@ class LooperFactory:
                 ]
 
             case Identity.CLIMB_LEFT:
+                # projection_factory = RawProjectionFactory()
                 projection_factory = BrownConradyFactory(
                     np.array(
                         [
@@ -186,6 +192,7 @@ class LooperFactory:
                     )
                 ]
             case Identity.SHOOTER:
+                # projection_factory = RawProjectionFactory()
                 projection_factory = BrownConradyFactory(
                     np.array(
                         [
@@ -214,6 +221,7 @@ class LooperFactory:
                 ]
 
             case Identity.CLIMB_RIGHT:
+                # projection_factory = RawProjectionFactory()
                 projection_factory = BrownConradyFactory(
                     np.array(
                         [
@@ -242,6 +250,7 @@ class LooperFactory:
                 ]
 
             case Identity.COLOR_DETECT_1:
+                # projection_factory = RawProjectionFactory()
                 projection_factory = BrownConradyFactory(
                     np.array(
                         [
@@ -269,6 +278,7 @@ class LooperFactory:
                     )
                 ]
             case Identity.DESKTOP:
+                # projection_factory = RawProjectionFactory()
                 # projection_factory = BrownConradyFactory(
                 #     np.array(
                 #         [
@@ -325,6 +335,7 @@ class LooperFactory:
                 ]
 
             case Identity.FUNNEL:
+                # projection_factory = RawProjectionFactory()
                 projection_factory = BrownConradyFactory(
                     np.array(
                         [
@@ -347,11 +358,12 @@ class LooperFactory:
                 ]
 
             case _:
-                print("###########################")
-                print("#                         #")
-                print("#  USING DEFAULT LOOPER   #")
-                print("#                         #")
-                print("###########################")
+                print("##########################")
+                print("#                        #")
+                print("#  USING DEFAULT LOOPER  #")
+                print("#                        #")
+                print("##########################")
+                # projection_factory = RawProjectionFactory()
                 projection_factory = BrownConradyFactory(
                     np.array(
                         [

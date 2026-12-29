@@ -11,14 +11,14 @@ import org.opencv.core.MatOfDouble;
 import org.opencv.core.MatOfPoint2f;
 import org.opencv.core.MatOfPoint3f;
 import org.opencv.core.Point;
+import org.team100.lib.experiments.Experiment;
+import org.team100.lib.experiments.Experiments;
 import org.team100.lib.geometry.OpenCVUtil;
 import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.util.StrUtil;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
-import org.wpilib.math.linalg.Vector;
-import org.wpilib.math.numbers.N3;
 import org.wpilib.vision.camera.OpenCvLoader;
 
 /**
@@ -61,19 +61,13 @@ public class CornersFromPose {
 
         if (DEBUG)
             System.out.printf("cTw %s\n", StrUtil.toStr(cameraToWorld));
-        Vector<N3> ctwR = cameraToWorld.getRotation().toVector();
-        Translation3d ctwT = cameraToWorld.getTranslation();
 
-        Mat rvec = Mat.zeros(3, 1, CvType.CV_64F);
-        rvec.put(0, 0, ctwR.get(0));
-        rvec.put(1, 0, ctwR.get(1));
-        rvec.put(2, 0, ctwR.get(2));
-        Mat tvec = Mat.zeros(3, 1, CvType.CV_64F);
-        tvec.put(0, 0, ctwT.getX());
-        tvec.put(1, 0, ctwT.getY());
-        tvec.put(2, 0, ctwT.getZ());
-        Mat kMat = Mat.eye(3, 3, CvType.CV_32F);
-        MatOfDouble dMat = new MatOfDouble(0, 0, 0, 0);
+        Mat rvec = OpenCVUtil.getRVec(cameraToWorld);
+        Mat tvec = OpenCVUtil.getTVec(cameraToWorld);
+
+        Mat kMat = getKMat();
+        MatOfDouble dMat = getDMat();
+
         MatOfPoint2f out = new MatOfPoint2f();
         Calib3d.projectPoints(objectPts, rvec, tvec, kMat, dMat, out);
         Point[] pts = out.toArray();
@@ -81,14 +75,18 @@ public class CornersFromPose {
             System.out.printf("pts %s\n", Arrays.toString(pts));
         // return null if any corner is out of view.
         // TODO: FOV parameters
+        double fx = kMat.get(0, 0)[0];
+        double fy = kMat.get(1, 1)[0];
+        double cx = kMat.get(0, 2)[0];
+        double cy = kMat.get(1, 2)[0];
         for (int i = 0; i < 4; ++i) {
-            if (pts[i].x < -1)
+            if (pts[i].x < cx - fx)
                 return null;
-            if (pts[i].y < -1)
+            if (pts[i].y < cy - fy)
                 return null;
-            if (pts[i].x > 1)
+            if (pts[i].x > cx + fx)
                 return null;
-            if (pts[i].y > 1)
+            if (pts[i].y > cy + fy)
                 return null;
         }
         // add a little bit of noise.
@@ -98,6 +96,26 @@ public class CornersFromPose {
                 pts[2].x + v(), pts[2].y + v(),
                 pts[3].x + v(), pts[3].y + v()
         };
+    }
+
+    private MatOfDouble getDMat() {
+        if (Experiments.INSTANCE.enabled(Experiment.OrbitCalibration)) {
+            // distort input when running calibration.
+            return new MatOfDouble(-0.2, -0.01, 0, 0);
+        }
+        return new MatOfDouble(0, 0, 0, 0);
+    }
+
+    private Mat getKMat() {
+        if (Experiments.INSTANCE.enabled(Experiment.OrbitCalibration)) {
+            Mat K = new Mat(3, 3, CvType.CV_32F);
+            K.put(0, 0, //
+                    800, 0, 900, //
+                    0, 800, 500, //
+                    0, 0, 1);
+            return K;
+        }
+        return Mat.eye(3, 3, CvType.CV_32F);
     }
 
     /**

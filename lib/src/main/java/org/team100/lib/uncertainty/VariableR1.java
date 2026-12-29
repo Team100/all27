@@ -72,6 +72,15 @@ public class VariableR1 {
         return Math.sqrt(variance);
     }
 
+    /**
+     * Same mean, a*sigma stddev .
+     * 
+     * This is useful to keep an estimate from becoming overconfident.
+     */
+    public VariableR1 scaleNoise(double a) {
+        return new VariableR1(mean, a * a * variance);
+    }
+
     @Override
     public String toString() {
         return String.format(
