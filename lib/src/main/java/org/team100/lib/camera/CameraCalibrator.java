@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.team100.lib.camera.projection.Calibration;
+import org.team100.lib.experiments.Experiment;
+import org.team100.lib.experiments.Experiments;
 import org.team100.lib.localization.network.Blip;
 import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LoggerFactory;
@@ -228,7 +230,11 @@ public class CameraCalibrator<T extends Calibration<T>> {
             // This can take a long time, don't run it when the robot is doing anything
             // else.
             GtsamCalibrationSolver.Result<T> result = m_solver.solve(prior, records);
-            perCam.getValue().clear();
+            if (!Experiments.INSTANCE.enabled(Experiment.CalibrateWithAll)) {
+                // otherwise, accumulate records forever.
+                perCam.getValue().clear();
+            }
+            
             m_estimate.put(camera, result.result());
             T f = m_fused.get(camera);
             if (f == null) {

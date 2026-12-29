@@ -117,7 +117,12 @@ public enum Experiment {
      * which is actually the subtended target angle. Otherwise,
      * we compute target range assuming the targets all lie on the floor.
      */
-    UseTargetRange("Use Target Range");
+    UseTargetRange("Use Target Range"),
+    /**
+     * Use all available records for every calibration run, instead of
+     * the default behavior, which is to treat each run as separate.
+     */
+    CalibrateWithAll("Calibrate with all records");
 
     /** Show this at startup */
     public final String description;
