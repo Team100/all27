@@ -29,6 +29,7 @@ import org.wpilib.math.linalg.Vector;
 import org.wpilib.math.numbers.N2;
 import org.wpilib.math.numbers.N3;
 import org.wpilib.math.numbers.N6;
+import org.wpilib.math.shape.Rectangle2d;
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.util.Nat;
 
@@ -520,4 +521,9 @@ public class GeometryUtil {
             return 0;
         return (h1 - h0) / d;
     }
+
+    public static Rectangle2d offset(Rectangle2d r, double l) {
+        return new Rectangle2d(r.getCenter(), r.getXWidth() + 2 * l, r.getYWidth() + 2 * l);
+    }
+
 }
