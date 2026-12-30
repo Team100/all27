@@ -53,7 +53,7 @@ public class PathSE2Factory {
     }
 
     /**
-     * Converts a list of SplineSE2 into a PathSE2.
+     * Converts a list of SplineSE2 into a PathSE2.zzzzz
      * 
      * The points are chosen so that the secant line between the points is within
      * the specified tolerance (dx, dy, dtheta) of the actual spline.

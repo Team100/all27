@@ -9,9 +9,14 @@ import static org.wpilib.command2.Commands.waitSeconds;
 import org.team100.lib.controller.r1.AzimuthController;
 import org.team100.lib.controller.r1.FeedbackR1;
 import org.team100.lib.controller.r1.FullStateFeedback;
+import org.team100.lib.controller.se2.ControllerSE2;
+import org.team100.lib.controller.se2.FullStateControllerSE2;
 import org.team100.lib.hid.DriverXboxControl;
 import org.team100.lib.localization.gtsam.Odometry;
 import org.team100.lib.logging.LoggerFactory;
+import org.team100.lib.pathfinding.ThetaStarTrajectory;
+import org.team100.lib.pathfinding.commands.TrajectoryPreview;
+import org.team100.lib.subsystems.se2.commands.DriveWithTrajectoryFunction;
 import org.team100.lib.subsystems.swerve.commands.manual.DriveFieldRelative;
 import org.team100.lib.subsystems.swerve.commands.manual.DriveMovingTargetLock;
 import org.team100.lib.subsystems.swerve.commands.manual.ManualPushbroom;
@@ -19,6 +24,7 @@ import org.team100.lib.subsystems.swerve.kinodynamics.limiter.SwerveLimiter;
 import org.team100.lib.uncertainty.OdometryNoise;
 import org.wpilib.command2.Commands;
 import org.wpilib.driverstation.MatchState;
+import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.system.RobotController;
 
 /**
@@ -29,7 +35,7 @@ import org.wpilib.system.RobotController;
 public class Binder {
     public final DriverXboxControl m_driver;
 
-    public Binder(LoggerFactory rootLogger, Machinery machinery) {
+    public Binder(LoggerFactory rootLogger, LoggerFactory fieldLogger, Machinery machinery) {
         LoggerFactory log = rootLogger.type(this);
 
         FeedbackR1 thetaFeedback = new FullStateFeedback(
@@ -124,10 +130,40 @@ public class Binder {
 
         whileTrue(m_driver::x,
                 machinery.m_intake.intake());
+
+        // whileTrue(m_driver::a,
+        // machinery.m_intakeExtend.MoveForward());
+
+        ThetaStarTrajectory tst = new ThetaStarTrajectory(
+                () -> new Translation2d(14, 4.5));
+        TrajectoryPreview tp = new TrajectoryPreview(
+                fieldLogger,
+                tst,
+                () -> machinery.m_drive.getState().pose());
+        ControllerSE2 controller = new FullStateControllerSE2(log,
+                2.9, // P for x/y
+                3.5, // P for theta
+                0.025, // P for v
+                0.01, // P for omega
+                0.02, // x tolerance
+                0.3, // theta tolerance
+                1, // v tolerance
+                1);// omega tolerance
+        // drive the trajectory when holding "a"
         whileTrue(m_driver::a,
-                machinery.m_intakeExtend.MoveForward());
+                new DriveWithTrajectoryFunction(
+                        log,
+                        machinery.m_drive,
+                        controller,
+                        machinery.m_trajectoryViz,
+                        tp));
+        // show the trajectory when holding "b"
         whileTrue(m_driver::b,
-                machinery.m_intakeExtend.MoveBackward());
+                tp);
+
+        // whileTrue(m_driver::b,
+        // machinery.m_intakeExtend.MoveBackward());
+
         whileTrue(m_driver::rightTrigger, machinery.m_shooter.shooterFullspeed().withTimeout(0.8).andThen(
                 parallel(machinery.m_shooter.shooterFullspeed(),
                         machinery.m_conveyor.convey(),

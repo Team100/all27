@@ -71,7 +71,7 @@ public class Robot extends TimedRobot100 {
         m_robotLog = new RobotLog(log);
         m_sync = new Sync(NetworkTableInstance.getDefault());
         m_machinery = new Machinery(log, fieldLogger, m_robotLog.totalCurrentLog());
-        m_binder = new Binder(log, m_machinery);
+        m_binder = new Binder(log, fieldLogger, m_machinery);
         m_autons = new Autons(log, m_machinery);
         m_autoViz = new AutonVisualization(fieldLogger, m_autons::getAnnotated);
         // m_autons.onChange(m_autoViz::show);
@@ -134,7 +134,7 @@ public class Robot extends TimedRobot100 {
         // System.out.printf(" Left Trigger %f\n", m_binder.m_driver.LeftTriggerAxis());
     }
 
-    //////////////////////////////////////
+    /////////////////////////////////////
     //
     // INITIALIZERS, DO NOT CHANGE THESE
     //
@@ -181,7 +181,7 @@ public class Robot extends TimedRobot100 {
         m_kannalaBrandtCalibrator.close();
     }
 
-    //////////////////////////////////////
+    /////////////////////////////////////
     //
     // EXIT: CLEAN UP
     //
@@ -191,7 +191,7 @@ public class Robot extends TimedRobot100 {
         CommandScheduler.getInstance().cancelAll();
     }
 
-    ///////////////////////////////////////
+    //////////////////////////////////////
     //
     // LEAVE ALL THESE EMPTY
     //

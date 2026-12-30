@@ -37,7 +37,7 @@ public class DriveWithTrajectoryFunctionTest implements Timeless {
     LoggerFactory log = new TestLoggerFactory(new TestPrimitiveLogger());
     MockSubsystemSE2 subsystem = new MockSubsystemSE2(new StateSE2());
     FullStateControllerSE2 controller = ControllerFactorySE2.test(log);
-    TrajectoryVisualization viz = new TrajectoryVisualization(log);
+    TrajectoryVisualization viz = new TrajectoryVisualization(log, "trajectory");
     List<TimingConstraint> constraints = List.of(
             new ConstantConstraint(2, 2),
             new YawRateConstraint(1, 1));

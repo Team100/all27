@@ -15,8 +15,8 @@ import org.wpilib.math.trajectory.Trajectory;
 public class TrajectoryVisualization {
     private final StructArrayLogger<Pose2d> m_log_trajectory;
 
-    public TrajectoryVisualization(LoggerFactory fieldLogger) {
-        m_log_trajectory = fieldLogger.structArrayLogger(Level.TRACE, "trajectory", Pose2d.struct);
+    public TrajectoryVisualization(LoggerFactory fieldLogger, String name) {
+        m_log_trajectory = fieldLogger.structArrayLogger(Level.TRACE, name, Pose2d.struct);
     }
 
     public void setViz(TrajectorySE2 trajectory) {

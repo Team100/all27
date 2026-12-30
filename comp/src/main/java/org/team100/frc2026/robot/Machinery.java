@@ -225,7 +225,7 @@ public class Machinery implements AutoCloseable {
         //
         // VISUALIZATIONS
         //
-        m_trajectoryViz = new TrajectoryVisualization(fieldLogger);
+        m_trajectoryViz = new TrajectoryVisualization(fieldLogger, "trajectory");
 
         //
         // INDICATOR

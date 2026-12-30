@@ -13,7 +13,6 @@ import org.team100.lib.subsystems.se2.VelocitySubsystemSE2;
 import org.team100.lib.subsystems.se2.commands.helper.VelocityReferenceControllerSE2;
 import org.team100.lib.trajectory.se2.TrajectorySE2;
 import org.team100.lib.visualization.TrajectoryVisualization;
-
 import org.wpilib.math.geometry.Pose2d;
 
 /**
@@ -55,6 +54,8 @@ public class DriveWithTrajectoryFunction extends MoveAndHold {
     @Override
     public void initialize() {
         TrajectorySE2 trajectory = m_trajectoryFn.apply(m_drive.getState().pose());
+        if (trajectory == null)
+            return;
         m_viz.setViz(trajectory);
         TrajectoryReferenceSE2 reference = new TrajectoryReferenceSE2(m_log, trajectory);
         m_referenceController = new VelocityReferenceControllerSE2(
@@ -63,8 +64,11 @@ public class DriveWithTrajectoryFunction extends MoveAndHold {
 
     @Override
     public void execute() {
+        if (m_referenceController == null)
+            return;
         m_referenceController.execute();
-        toGo();
+        m_logToGo.log(this::toGo);
+        m_logDone.log(this::isDone);
     }
 
     @Override
@@ -76,16 +80,12 @@ public class DriveWithTrajectoryFunction extends MoveAndHold {
 
     @Override
     public boolean isDone() {
-        boolean done = m_referenceController != null && m_referenceController.isDone();
-        m_logDone.log(() -> done);
-        return done;
+        return m_referenceController != null && m_referenceController.isDone();
     }
 
     @Override
     public double toGo() {
-        double togo = (m_referenceController == null) ? 0 : m_referenceController.toGo();
-        m_logToGo.log(() -> togo);
-        return togo;
+        return (m_referenceController == null) ? 0 : m_referenceController.toGo();
     }
 
 }
