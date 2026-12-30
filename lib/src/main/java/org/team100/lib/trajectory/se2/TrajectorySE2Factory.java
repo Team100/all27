@@ -33,6 +33,8 @@ public class TrajectorySE2Factory {
      * Output is these same points with time.
      */
     public TrajectorySE2 fromPath(PathSE2 path, double start_vel, double end_vel) {
+        if (path.length() == 0)
+            return null;
         double[] distances = distances(path);
         double[] velocities = velocities(path, start_vel, end_vel, distances);
         double[] accels = accels(distances, velocities);
@@ -41,7 +43,7 @@ public class TrajectorySE2Factory {
         return new TrajectorySE2(timedStates);
     }
 
-    /////////////////////////////////////////////////////////////////////////////////////
+    //////////////////////////////////////////////////////////////////////////////////
 
     /**
      * Computes the length of each segment, as if it were a straight line, and
@@ -64,6 +66,8 @@ public class TrajectorySE2Factory {
      */
     private double[] velocities(
             PathSE2 path, double start_vel, double end_vel, double[] distances) {
+        if (path.length() == 0)
+            return new double[0];
         double velocities[] = new double[path.length()];
         forward(path, start_vel, distances, velocities);
         backward(path, end_vel, distances, velocities);

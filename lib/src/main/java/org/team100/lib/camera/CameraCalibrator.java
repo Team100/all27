@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.team100.lib.camera.projection.Calibration;
+import org.team100.lib.experiments.Experiment;
+import org.team100.lib.experiments.Experiments;
 import org.team100.lib.localization.network.Blip;
 import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LoggerFactory;
@@ -46,13 +48,18 @@ public class CameraCalibrator<T extends Calibration<T>> {
     private final Map<Camera, Double> m_time;
 
     /**
-     * Best estimate so far, used as the prior for the next solve.
+     * Most-recent estimate, used as the prior for the next solve.
      */
     private final Map<Camera, T> m_estimate;
+    /**
+     * Fused estimate, should converge on the true value.
+     */
+    private final Map<Camera, T> m_fused;
     /**
      * For each camera, log the noisy calibration.
      */
     private final Map<Camera, CalibrationLogger<T>> m_loggers;
+    private final Map<Camera, CalibrationLogger<T>> m_fusedLoggers;
     private final Map<Camera, IntLogger> m_log_queued;
     private final Map<Camera, IntLogger> m_log_n;
     private final Map<Camera, DoubleLogger> m_log_rmse;
@@ -60,6 +67,7 @@ public class CameraCalibrator<T extends Calibration<T>> {
     private final Map<Camera, DoubleLogger> m_log_p95;
     private final GtsamCalibrationSolver<T> m_solver;
     private final NamedChooser<Boolean> m_enable;
+
     /**
      * Non-null when the calibrator is active, to avoid subscribing to many NT
      * updates unnecessarily.
@@ -72,6 +80,8 @@ public class CameraCalibrator<T extends Calibration<T>> {
         m_time = new EnumMap<>(Camera.class);
         m_estimate = new EnumMap<>(Camera.class);
         m_loggers = new EnumMap<>(Camera.class);
+        m_fusedLoggers = new EnumMap<>(Camera.class);
+        m_fused = new EnumMap<>(Camera.class);
         m_log_queued = new EnumMap<>(Camera.class);
         m_log_n = new EnumMap<>(Camera.class);
         m_log_rmse = new EnumMap<>(Camera.class);
@@ -139,6 +149,7 @@ public class CameraCalibrator<T extends Calibration<T>> {
             m_queue.clear();
             // Forget the previous estimates.
             m_estimate.clear();
+            m_fused.clear();
             m_reader = new CameraReader<>(
                     "vision",
                     "blips",
@@ -219,14 +230,26 @@ public class CameraCalibrator<T extends Calibration<T>> {
             // This can take a long time, don't run it when the robot is doing anything
             // else.
             GtsamCalibrationSolver.Result<T> result = m_solver.solve(prior, records);
-            perCam.getValue().clear();
+            if (!Experiments.INSTANCE.enabled(Experiment.CalibrateWithAll)) {
+                // otherwise, accumulate records forever.
+                perCam.getValue().clear();
+            }
+            
             m_estimate.put(camera, result.result());
+            T f = m_fused.get(camera);
+            if (f == null) {
+                m_fused.put(camera, result.result());
+            } else {
+                m_fused.put(camera, m_solver.maker().fuse(result.result(), f));
+            }
 
             // Log the results.
             // Making a new loggerfactory here is not what we usually do, but it's not
             // bad, these are just names.
             CalibrationLogger<T> log = m_loggers.computeIfAbsent(camera,
-                    c -> m_solver.maker().logger(loggerFactory));
+                    c -> m_solver.maker().logger(loggerFactory, "estimate"));
+            CalibrationLogger<T> fusedLog = m_fusedLoggers.computeIfAbsent(camera,
+                    c -> m_solver.maker().logger(loggerFactory, "fused estimate"));
             IntLogger nLog = m_log_n.computeIfAbsent(camera,
                     c -> loggerFactory.intLogger(Level.COMP, "N"));
             DoubleLogger rmseLog = m_log_rmse.computeIfAbsent(camera,
@@ -237,7 +260,7 @@ public class CameraCalibrator<T extends Calibration<T>> {
                     c -> loggerFactory.doubleLogger(Level.COMP, "P95"));
 
             log.log(result::result);
-
+            fusedLog.log(() -> m_fused.get(camera));
             nLog.log(result::n);
             rmseLog.log(result::rmse);
             maeLog.log(result::mae);

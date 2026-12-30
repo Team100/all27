@@ -145,7 +145,7 @@ public class Machinery2025 {
         //
         // VISUALIZATIONS
         //
-        m_trajectoryViz = new TrajectoryVisualization(fieldLogger);
+        m_trajectoryViz = new TrajectoryVisualization(fieldLogger, "trajectory");
         new CalgamesViz(m_mech);
         new ClimberVisualization(m_climber, m_climberIntake);
 

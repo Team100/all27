@@ -10,6 +10,8 @@ public class SplineSE2Factory {
      * Make N-1 splines from N waypoint knots.
      */
     public static List<SplineSE2> splinesFromWaypoints(List<WindingWaypointSE2> waypoints) {
+        if (waypoints.isEmpty())
+            return List.of();
         List<SplineSE2> splines = new ArrayList<>(waypoints.size() - 1);
         for (int i0 = 0; i0 < waypoints.size() - 1; ++i0) {
             int i1 = i0 + 1;

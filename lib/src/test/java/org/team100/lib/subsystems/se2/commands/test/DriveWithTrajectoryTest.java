@@ -48,7 +48,7 @@ public class DriveWithTrajectoryTest implements Timeless {
     private static final double DELTA = 0.001;
     private static final LoggerFactory logger = new TestLoggerFactory(new TestPrimitiveLogger());
     private static final TotalCurrentLog currentLog = new TotalCurrentLog(logger);
-    private static final TrajectoryVisualization viz = new TrajectoryVisualization(logger);
+    private static final TrajectoryVisualization viz = new TrajectoryVisualization(logger, "trajectory");
 
     @Test
     void testTrajectoryStart() {
