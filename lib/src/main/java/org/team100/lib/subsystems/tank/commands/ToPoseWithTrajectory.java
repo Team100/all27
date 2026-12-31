@@ -11,11 +11,9 @@ import org.team100.lib.geometry.se2_universal_cover.WindingWaypointSE2;
 import org.team100.lib.path.se2.PathSE2Factory;
 import org.team100.lib.state.ControlSE2;
 import org.team100.lib.subsystems.tank.TankDrive;
-import org.team100.lib.trajectory.se2.TrajectorySE2;
-import org.team100.lib.trajectory.se2.TrajectorySE2Entry;
+import org.team100.lib.trajectory.se2.TrajectorySE2Actuation;
 import org.team100.lib.trajectory.se2.TrajectorySE2Factory;
 import org.team100.lib.trajectory.se2.TrajectorySE2Planner;
-import org.team100.lib.trajectory.se2.TrajectorySE2Point;
 import org.team100.lib.trajectory.se2.constraint.ConstantConstraint;
 import org.team100.lib.trajectory.se2.constraint.TimingConstraint;
 import org.team100.lib.visualization.TrajectoryVisualization;
@@ -33,7 +31,7 @@ public class ToPoseWithTrajectory extends Command {
     private final LTVUnicycleController m_controller;
 
     private double m_startTimeS;
-    private TrajectorySE2 m_trajectory;
+    private TrajectorySE2Actuation m_trajectory;
 
     public ToPoseWithTrajectory(
             Pose2d goal,
@@ -57,7 +55,7 @@ public class ToPoseWithTrajectory extends Command {
         m_trajectory = m_planner.restToRest(List.of(
                 WindingWaypointSE2.tank(m_drive.getPose()),
                 WindingWaypointSE2.tank(m_goal)));
-        m_viz.setViz(m_trajectory);
+        m_viz.setViz(m_trajectory::getPoses);
     }
 
     @Override
@@ -67,14 +65,12 @@ public class ToPoseWithTrajectory extends Command {
                 return;
             // current for position error
             double t = progress();
-            TrajectorySE2Entry current = m_trajectory.sample(t);
+            ControlSE2 current = m_trajectory.sampleControl(t);
             // next for feedforward (and selecting K)
-            TrajectorySE2Entry next = m_trajectory.sample(t + TimedRobot100.LOOP_PERIOD_S);
+            ControlSE2 nextControl = m_trajectory.sampleControl(t + TimedRobot100.LOOP_PERIOD_S);
             Pose2d currentPose = m_drive.getPose();
-            WindingPose2d poseReference = current.point().point().waypoint().pose();
+            WindingPose2d poseReference = current.windingPose();
             // feedforward velocity
-            TrajectorySE2Point nextPoint = next.point();
-            ControlSE2 nextControl = nextPoint.control();
             double velocityReference = nextControl.velocity().norm();
             // feedforward velocity
             double omegaReference = nextControl.velocity().theta();

@@ -1,4 +1,4 @@
-package org.team100.lib.pathfinding;
+package org.team100.lib.pathfinding.theta_star;
 
 class Node implements Comparable<Node> {
     final int x;

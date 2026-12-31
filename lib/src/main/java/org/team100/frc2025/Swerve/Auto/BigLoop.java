@@ -9,6 +9,7 @@ import org.team100.lib.geometry.se2_universal_cover.WindingWaypointSE2;
 import org.team100.lib.path.se2.PathSE2Factory;
 import org.team100.lib.subsystems.swerve.kinodynamics.SwerveKinodynamics;
 import org.team100.lib.trajectory.se2.TrajectorySE2;
+import org.team100.lib.trajectory.se2.TrajectorySE2Actuation;
 import org.team100.lib.trajectory.se2.TrajectorySE2Factory;
 import org.team100.lib.trajectory.se2.TrajectorySE2Planner;
 import org.team100.lib.trajectory.se2.constraint.TimingConstraint;
@@ -16,7 +17,7 @@ import org.team100.lib.trajectory.se2.constraint.TimingConstraintFactory;
 import org.wpilib.math.geometry.Pose2d;
 
 /** big looping trajectory for testing */
-public class BigLoop implements Function<Pose2d, TrajectorySE2> {
+public class BigLoop implements Function<Pose2d, TrajectorySE2Actuation> {
     private final TrajectorySE2Planner m_planner;
 
     public BigLoop(SwerveKinodynamics kinodynamics) {

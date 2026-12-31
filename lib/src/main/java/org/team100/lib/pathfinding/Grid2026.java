@@ -1,6 +1,9 @@
 package org.team100.lib.pathfinding;
 
+import java.util.List;
+
 import org.team100.lib.geometry.GeometryUtil;
+import org.team100.lib.pathfinding.hybrid_a_star.CollisionChecker;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.shape.Rectangle2d;
 
@@ -10,8 +13,8 @@ import org.wpilib.math.shape.Rectangle2d;
  * TODO: add bump cost.
  * Depot is unmodeled.
  */
-public class Grid2026 {
-    static final double SCALE = 0.2;
+public class Grid2026 implements CollisionChecker {
+    public static final double SCALE = 0.2;
     private static final double BUFFER = 0.4;
     // Actual sizes measured from Onshape.
     private static final Rectangle2d field = new Rectangle2d(
@@ -41,21 +44,47 @@ public class Grid2026 {
     private static final int COLS = (int) Math.ceil(field.getXWidth() / SCALE);
 
     public final int[][] grid;
+    // obstacle is outside, point must be inside
+    private final List<Rectangle2d> m_inclusive;
+    // obstacle is inside, point must be outside
+    private final List<Rectangle2d> m_exclusive;
 
     public Grid2026() {
         System.out.printf("rows: %d cols %d\n", ROWS, COLS);
         grid = new int[ROWS][COLS];
-        fill(grid, SCALE, GeometryUtil.offset(field, -1.0 * BUFFER), false);
-        fill(grid, SCALE, GeometryUtil.offset(hub1, BUFFER), true);
-        fill(grid, SCALE, GeometryUtil.offset(hub2, BUFFER), true);
-        fill(grid, SCALE, GeometryUtil.offset(trench1, BUFFER), true);
-        fill(grid, SCALE, GeometryUtil.offset(trench2, BUFFER), true);
-        fill(grid, SCALE, GeometryUtil.offset(trench3, BUFFER), true);
-        fill(grid, SCALE, GeometryUtil.offset(trench4, BUFFER), true);
-        fill(grid, SCALE, GeometryUtil.offset(tower1, BUFFER), true);
-        fill(grid, SCALE, GeometryUtil.offset(tower2, BUFFER), true);
-        fill(grid, SCALE, GeometryUtil.offset(tower3, BUFFER), true);
-        fill(grid, SCALE, GeometryUtil.offset(tower4, BUFFER), true);
+        m_inclusive = List.of(
+                GeometryUtil.offset(field, -1.0 * BUFFER));
+        for (Rectangle2d r : m_inclusive) {
+            fill(grid, SCALE, r, false);
+        }
+        m_exclusive = List.of(
+                GeometryUtil.offset(hub1, BUFFER),
+                GeometryUtil.offset(hub2, BUFFER),
+                GeometryUtil.offset(trench1, BUFFER),
+                GeometryUtil.offset(trench2, BUFFER),
+                GeometryUtil.offset(trench3, BUFFER),
+                GeometryUtil.offset(trench4, BUFFER),
+                GeometryUtil.offset(tower1, BUFFER),
+                GeometryUtil.offset(tower2, BUFFER),
+                GeometryUtil.offset(tower3, BUFFER),
+                GeometryUtil.offset(tower4, BUFFER));
+        for (Rectangle2d r : m_exclusive) {
+            fill(grid, SCALE, r, true);
+        }
+    }
+
+    @Override
+    public boolean isCollisionFree(double x, double y) {
+        Translation2d p = new Translation2d(x, y);
+        for (Rectangle2d r : m_inclusive) {
+            if (!r.contains(p))
+                return false;
+        }
+        for (Rectangle2d r : m_exclusive) {
+            if (r.contains(p))
+                return false;
+        }
+        return true;
     }
 
     private static void fill(int[][] grid, double scale, Rectangle2d r, boolean inside) {

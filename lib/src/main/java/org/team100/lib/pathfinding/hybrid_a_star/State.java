@@ -1,0 +1,19 @@
+package org.team100.lib.pathfinding.hybrid_a_star;
+
+public class State {
+    public final double t, x, y, vx, vy;
+
+    public State(double t, double x, double y, double vx, double vy) {
+        this.t = t;
+        this.x = x;
+        this.y = y;
+        this.vx = vx;
+        this.vy = vy;
+    }
+
+    @Override
+    public String toString() {
+        return String.format("State [%.2f, %.2f, %.2f]",
+                t, x, y);
+    }
+}

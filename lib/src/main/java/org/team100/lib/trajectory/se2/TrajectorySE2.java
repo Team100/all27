@@ -7,7 +7,9 @@ import org.team100.lib.framework.TimedRobot100;
 import org.team100.lib.geometry.se2_universal_cover.WindingPose2d;
 import org.team100.lib.geometry.se2_universal_cover.WindingWaypointSE2;
 import org.team100.lib.path.se2.PathSE2Point;
+import org.team100.lib.state.ControlSE2;
 import org.team100.lib.trajectory.TrajectoryUtil;
+import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Translation2d;
 
 /**
@@ -16,7 +18,7 @@ import org.wpilib.math.geometry.Translation2d;
  * A trajectory is a path and a schedule, represented here as a list of
  * TimedState.
  */
-public class TrajectorySE2 {
+public class TrajectorySE2 implements TrajectorySE2Actuation {
     private static final boolean DEBUG = false;
     private final List<TrajectorySE2Entry> m_points;
     private final double m_duration;
@@ -30,6 +32,11 @@ public class TrajectorySE2 {
     public TrajectorySE2(List<TrajectorySE2Entry> points) {
         m_points = points;
         m_duration = m_points.get(m_points.size() - 1).point().time();
+    }
+
+    @Override
+    public ControlSE2 sampleControl(double t) {
+        return sample(t).point().control();
     }
 
     /**
@@ -54,7 +61,7 @@ public class TrajectorySE2 {
             int i1 = i0 + 1;
             final TrajectorySE2Entry ceil = getPoint(i1);
             if (ceil.point().time() >= timeS) {
-                final TrajectorySE2Entry floor = getPoint(i0);
+                TrajectorySE2Entry floor = getPoint(i0);
                 double span = ceil.point().time() - floor.point().time();
                 if (Math.abs(span) <= 1e-12) {
                     return ceil;
@@ -98,7 +105,7 @@ public class TrajectorySE2 {
         return time;
     }
 
-    /** Time is at or beyond the trajectory duration. */
+    @Override
     public boolean isDone(double timeS) {
         return timeS >= duration();
     }
@@ -115,8 +122,23 @@ public class TrajectorySE2 {
         return m_points.get(length() - 1);
     }
 
+    @Override
+    public ControlSE2 getLastControl() {
+        return m_points.get(length() - 1).point().control();
+    }
+
     public List<TrajectorySE2Entry> getPoints() {
         return m_points;
+    }
+
+    @Override
+    public List<Pose2d> getPoses() {
+        List<Pose2d> poses = new ArrayList<>();
+        List<TrajectorySE2Entry> points = getPoints();
+        for (TrajectorySE2Entry p : points) {
+            poses.add(p.point().point().waypoint().pose().pose2d());
+        }
+        return poses;
     }
 
     public TrajectorySE2Entry getPoint(int index) {

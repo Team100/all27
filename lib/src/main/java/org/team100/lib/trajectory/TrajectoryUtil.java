@@ -19,7 +19,8 @@ public class TrajectoryUtil {
      * Velocity of this state is the initial velocity.
      * Acceleration of this state is constant through the whole arc.
      */
-    public static TrajectorySE2Entry interpolate(TrajectorySE2Entry a, TrajectorySE2Entry b, double delta_t) {
+    public static TrajectorySE2Entry interpolate(
+        TrajectorySE2Entry a, TrajectorySE2Entry b, double delta_t) {
         if (delta_t < 0)
             throw new IllegalArgumentException("delta_t must be non-negative");
         if (DEBUG)

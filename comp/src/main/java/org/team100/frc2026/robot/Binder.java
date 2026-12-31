@@ -14,14 +14,14 @@ import org.team100.lib.controller.se2.FullStateControllerSE2;
 import org.team100.lib.hid.DriverXboxControl;
 import org.team100.lib.localization.gtsam.Odometry;
 import org.team100.lib.logging.LoggerFactory;
-import org.team100.lib.pathfinding.ThetaStarTrajectory;
-import org.team100.lib.pathfinding.commands.TrajectoryPreview;
+import org.team100.lib.pathfinding.hybrid_a_star.HybridAStarTrajectory;
 import org.team100.lib.subsystems.se2.commands.DriveWithTrajectoryFunction;
 import org.team100.lib.subsystems.swerve.commands.manual.DriveFieldRelative;
 import org.team100.lib.subsystems.swerve.commands.manual.DriveMovingTargetLock;
 import org.team100.lib.subsystems.swerve.commands.manual.ManualPushbroom;
 import org.team100.lib.subsystems.swerve.kinodynamics.limiter.SwerveLimiter;
 import org.team100.lib.uncertainty.OdometryNoise;
+import org.team100.lib.visualization.TrajectoryPreview;
 import org.wpilib.command2.Commands;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.math.geometry.Translation2d;
@@ -133,9 +133,21 @@ public class Binder {
 
         // whileTrue(m_driver::a,
         // machinery.m_intakeExtend.MoveForward());
+        // whileTrue(m_driver::b,
+        // machinery.m_intakeExtend.MoveBackward());
 
-        ThetaStarTrajectory tst = new ThetaStarTrajectory(
-                () -> new Translation2d(14, 4.5));
+        ////////
+        /// theta-star
+        /// 
+
+        // ThetaStarTrajectory tst = new ThetaStarTrajectory(
+        // () -> new Translation2d(14, 4.5));
+
+        //////
+        /// hybrid a-star
+        /// 
+        HybridAStarTrajectory tst = new HybridAStarTrajectory(() -> new Translation2d(14, 4.5));
+
         TrajectoryPreview tp = new TrajectoryPreview(
                 fieldLogger,
                 tst,
@@ -161,8 +173,10 @@ public class Binder {
         whileTrue(m_driver::b,
                 tp);
 
-        // whileTrue(m_driver::b,
-        // machinery.m_intakeExtend.MoveBackward());
+        ///
+        /// 
+        /// 
+        /// 
 
         whileTrue(m_driver::rightTrigger, machinery.m_shooter.shooterFullspeed().withTimeout(0.8).andThen(
                 parallel(machinery.m_shooter.shooterFullspeed(),

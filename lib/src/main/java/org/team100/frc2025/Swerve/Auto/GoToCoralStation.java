@@ -14,6 +14,7 @@ import org.team100.lib.localization.map.FieldSymmetry;
 import org.team100.lib.path.se2.PathSE2Factory;
 import org.team100.lib.subsystems.swerve.kinodynamics.SwerveKinodynamics;
 import org.team100.lib.trajectory.se2.TrajectorySE2;
+import org.team100.lib.trajectory.se2.TrajectorySE2Actuation;
 import org.team100.lib.trajectory.se2.TrajectorySE2Factory;
 import org.team100.lib.trajectory.se2.TrajectorySE2Planner;
 import org.team100.lib.trajectory.se2.constraint.TimingConstraint;
@@ -26,7 +27,7 @@ import org.wpilib.math.geometry.Translation2d;
  * Function to supply a rest-to-rest trajectory from the given starting point to
  * the coral station.
  */
-public class GoToCoralStation implements Function<Pose2d, TrajectorySE2> {
+public class GoToCoralStation implements Function<Pose2d, TrajectorySE2Actuation> {
     private final double m_scale;
     private final FieldSymmetry m_symmetry;
     private final CoralStation m_station;
