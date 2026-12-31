@@ -2,8 +2,8 @@ package org.team100.lib.state;
 
 import org.team100.lib.geometry.se2.AccelerationSE2;
 import org.team100.lib.geometry.se2.VelocitySE2;
+import org.team100.lib.geometry.se2_universal_cover.WindingPose2d;
 import org.team100.lib.subsystems.swerve.kinodynamics.SwerveKinodynamics;
-
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
@@ -87,6 +87,10 @@ public class ControlSE2 {
 
     public Pose2d pose() {
         return new Pose2d(m_x.x(), m_y.x(), rotation());
+    }
+
+    public WindingPose2d windingPose() {
+        return new WindingPose2d(m_x.x(), m_y.x(), m_theta.x());
     }
 
     /** Translation of the pose */

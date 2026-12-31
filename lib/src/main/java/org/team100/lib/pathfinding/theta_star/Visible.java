@@ -1,4 +1,4 @@
-package org.team100.lib.pathfinding;
+package org.team100.lib.pathfinding.theta_star;
 
 /**
  * Check the line-of-sight between two points in the grid.

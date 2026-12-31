@@ -1,4 +1,4 @@
-package org.team100.lib.pathfinding;
+package org.team100.lib.pathfinding.theta_star;
 
 public class Grid {
 

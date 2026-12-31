@@ -1,4 +1,4 @@
-package org.team100.lib.pathfinding;
+package org.team100.lib.pathfinding.theta_star;
 
 /**
  * Raycast line-of-sight check, better and slower than Bresenham.

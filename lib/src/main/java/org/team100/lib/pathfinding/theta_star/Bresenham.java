@@ -1,4 +1,4 @@
-package org.team100.lib.pathfinding;
+package org.team100.lib.pathfinding.theta_star;
 
 /**
  * Bresenham's line-of-sight check is simple but not very accurate.

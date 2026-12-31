@@ -11,13 +11,11 @@ import org.team100.lib.logging.LoggerFactory.DoubleLogger;
 import org.team100.lib.logging.LoggerFactory.StateSE2Logger;
 import org.team100.lib.state.ControlSE2;
 import org.team100.lib.state.StateSE2;
-import org.team100.lib.trajectory.se2.TrajectorySE2;
-import org.team100.lib.trajectory.se2.TrajectorySE2Entry;
-import org.team100.lib.trajectory.se2.TrajectorySE2Point;
+import org.team100.lib.trajectory.se2.TrajectorySE2Actuation;
 
 /** Produces references based on a trajectory. */
 public class TrajectoryReferenceSE2 implements ReferenceSE2 {
-    private final TrajectorySE2 m_trajectory;
+    private final TrajectorySE2Actuation m_trajectory;
     private final StateSE2Logger m_log_current;
     private final ControlSE2Logger m_log_next;
     private final BooleanLogger m_log_done;
@@ -28,7 +26,7 @@ public class TrajectoryReferenceSE2 implements ReferenceSE2 {
 
     public TrajectoryReferenceSE2(
             LoggerFactory parent,
-            TrajectorySE2 trajectory) {
+            TrajectorySE2Actuation trajectory) {
         LoggerFactory log = parent.type(this);
         m_trajectory = trajectory;
         m_log_progress = log.doubleLogger(Level.TRACE, "progress");
@@ -47,14 +45,14 @@ public class TrajectoryReferenceSE2 implements ReferenceSE2 {
 
     @Override
     public StateSE2 current() {
-        StateSE2 current = sample(progress()).state();
+        StateSE2 current = m_trajectory.sampleControl(progress()).state();
         m_log_current.log(() -> current);
         return current;
     }
 
     @Override
     public ControlSE2 next() {
-        ControlSE2 next = sample(progress() + TimedRobot100.LOOP_PERIOD_S);
+        ControlSE2 next = m_trajectory.sampleControl(progress() + TimedRobot100.LOOP_PERIOD_S);
         m_log_next.log(() -> next);
         return next;
     }
@@ -68,34 +66,30 @@ public class TrajectoryReferenceSE2 implements ReferenceSE2 {
 
     @Override
     public StateSE2 goal() {
-        TrajectorySE2Entry entry = m_trajectory.getLastPoint();
-        TrajectorySE2Point point = entry.point();
-        StateSE2 goal = point.control().state();
+        ControlSE2 lastControl = m_trajectory.getLastControl();
+        if (lastControl == null)
+            return null;
+        StateSE2 goal = lastControl.state();
         m_log_goal.log(() -> goal);
         return goal;
     }
 
     @Override
     public double toGo() {
-        TrajectorySE2Entry entry = m_trajectory.getLastPoint();
-        TrajectorySE2Point point = entry.point();
-        StateSE2 goal = point.control().state();
+        ControlSE2 lastControl = m_trajectory.getLastControl();
+        if (lastControl == null)
+            return 0;
+        StateSE2 goal = lastControl.state();
         double l2 = Metrics.l2Norm(goal.minus(current()));
         m_logToGo.log(() -> l2);
         return l2;
     }
 
-    //////////////////////////////////////////////
+    ////////////////////////////////////////
 
     private double progress() {
         double progress = Takt.get() - m_startTimeS;
         m_log_progress.log(() -> progress);
         return progress;
-    }
-
-    private ControlSE2 sample(double t) {
-        TrajectorySE2Entry sample = m_trajectory.sample(t);
-        TrajectorySE2Point point = sample.point();
-        return point.control();
     }
 }

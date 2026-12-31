@@ -13,7 +13,6 @@ import org.team100.lib.logging.LogPoller;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.LoggerFactory.StructArrayLogger;
 import org.team100.lib.trajectory.se2.TrajectorySE2;
-import org.team100.lib.trajectory.se2.TrajectorySE2Entry;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.math.geometry.Pose2d;
@@ -114,9 +113,9 @@ public class AutonVisualization {
             }
 
             // All the points along the trajectory.
-            List<TrajectorySE2Entry> e = t.getPoints();
-            for (TrajectorySE2Entry ee : e) {
-                pointList.add(ee.point().point().waypoint().pose().pose2d());
+            List<Pose2d> e = t.getPoses();
+            for (Pose2d ee : e) {
+                pointList.add(ee);
             }
         }
 

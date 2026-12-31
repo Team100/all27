@@ -50,7 +50,10 @@ public abstract class ReferenceControllerSE2 {
     public double toGo() {
         double refToGo = m_reference.toGo();
         StateSE2 measurement = m_subsystem.getState();
-        double measurementToGo = Metrics.l2Norm(m_reference.goal().minus(measurement));
+        StateSE2 goal = m_reference.goal();
+        if (goal == null)
+            return 0;
+        double measurementToGo = Metrics.l2Norm(goal.minus(measurement));
         return Math.max(refToGo, measurementToGo);
     }
 

@@ -7,7 +7,7 @@ import org.wpilib.math.geometry.Translation2d;
 /** Represents planar position only. */
 public class ControlR2 {
 
-      private final ControlR1 m_x;
+    private final ControlR1 m_x;
     private final ControlR1 m_y;
 
     public ControlR2(ControlR1 x, ControlR1 y) {
@@ -30,8 +30,6 @@ public class ControlR2 {
     public ControlR2(Translation2d x) {
         this(x, VelocityR2.ZERO);
     }
-
- 
 
     public static ControlR2 zero() {
         return new ControlR2(new ControlR1(), new ControlR1());
@@ -56,12 +54,10 @@ public class ControlR2 {
                 && y().near(other.y(), tolerance);
     }
 
-
     /** Translation of the pose */
     public Translation2d translation() {
         return new Translation2d(m_x.x(), m_y.x());
     }
-
 
     public VelocityR2 velocity() {
         return new VelocityR2(m_x.v(), m_y.v());
@@ -79,10 +75,8 @@ public class ControlR2 {
         return m_y;
     }
 
-
     public String toString() {
         return "ControlR2(" + m_x + ", " + m_y + ")";
     }
 
-    
 }
